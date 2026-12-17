@@ -143,6 +143,45 @@ sequenceDiagram
 | Shared lockout              | Wrong current passwords count toward the same counter as login (a stolen access token buys no extra guesses) and answer 422, not 401, so clients do not mistake it for an expired session |
 | Notice                      | Every change emails the owner (what, when, what to do if it was not them) without any credential                                                                                          |
 
+## Multi-factor authentication
+
+Design and trade-offs: [ADR-008](../adr/008-multi-factor-authentication.md).
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as User
+  participant A as API
+  participant DB as PostgreSQL
+
+  Note over U,A: Enrollment (authenticated)
+  U->>A: POST /auth/mfa/setup {currentPassword}
+  A->>DB: store pending secret (AES-256-GCM, bound to the user)
+  A-->>U: secret + otpauth URL (scan as QR)
+  U->>A: POST /auth/mfa/enable {code}
+  A->>DB: activate atomically, 10 recovery code hashes, revoke OTHER sessions
+  A-->>U: recovery codes (shown once)
+
+  Note over U,A: Login
+  U->>A: POST /auth/login {email, password}
+  A-->>U: MFA_REQUIRED + mfaToken (5 min, no session, no cookie)
+  U->>A: POST /auth/mfa/verify {mfaToken, code}
+  A->>DB: verify TOTP, burn its time step (conditional UPDATE)
+  A->>DB: reset lockout counter, open session, audit (method totp)
+  A-->>U: access token + refresh cookie
+```
+
+| Property                                              | How                                                                                                                                                       |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Enrollment cannot strand a user                       | The secret stays pending until a valid code confirms it                                                                                                   |
+| A stolen access token cannot add or remove the factor | `setup` needs the password; `disable` and recovery-code regeneration need password **and** a current code                                                 |
+| Codes cannot be replayed                              | The time step of the last accepted code is claimed with a conditional `UPDATE`, so the same code fails the second time even when submitted simultaneously |
+| Clock drift                                           | One 30-second step either side is accepted                                                                                                                |
+| Guessing is bounded                                   | Wrong codes share the per-account lockout counter, which resets only after a **complete** login, so interleaving correct passwords cannot dodge the lock  |
+| Challenge is single purpose                           | Own audience, derived signing key, no session id: it is not an access token and an access token is not a challenge                                        |
+| Recovery codes                                        | Ten single-use, 60-bit codes shown once, stored as SHA-256 hashes, claimed atomically, replaced as a set                                                  |
+| Password reset keeps MFA                              | A mailbox is not the second factor, so the next login still needs it                                                                                      |
+
 ## Rate limits
 
 | Budget                       | Default | Applies to                                          |
@@ -154,6 +193,7 @@ Counters are in memory (single instance) and move to Redis in Milestone 4. Clien
 
 ## Known limitations (tracked)
 
-- MFA is not enforced yet (step 5); the login response will gain an `MFA_REQUIRED` variant.
+- A user who loses both the authenticator and the recovery codes cannot recover alone; a platform administrator reset is planned with the administration module (Milestone 1, step 6).
+- Using a recovery code is audited but does not yet notify the owner by email.
 - Reset emails are sent from an in-process background task (interim): a crash between the database commit and delivery loses that email. Milestone 4 moves notifications to a durable BullMQ queue with the transactional outbox.
 - Access tokens remain valid for the HTTP request in flight when a session is revoked; revocation is checked at request start.
