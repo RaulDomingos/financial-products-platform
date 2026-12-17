@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { emailSchema, opaqueTokenSchema, passwordSchema, totpCodeSchema } from './common';
-import { loginResponseSchema, registerRequestSchema } from './identity';
+import {
+  loginResponseSchema,
+  mfaReauthRequestSchema,
+  mfaRecoveryLoginRequestSchema,
+  recoveryCodeSchema,
+  registerRequestSchema,
+} from './identity';
 import { updateOrganizationRequestSchema } from './organizations';
 
 describe('common schemas', () => {
@@ -54,5 +60,49 @@ describe('identity contracts', () => {
 describe('organization contracts', () => {
   it('rejects an empty update', () => {
     expect(updateOrganizationRequestSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('MFA contracts', () => {
+  it('accepts recovery codes with or without the dash, in either case', () => {
+    expect(recoveryCodeSchema.safeParse('ABCDEF-234567').success).toBe(true);
+    expect(recoveryCodeSchema.safeParse('abcdef234567').success).toBe(true);
+    expect(recoveryCodeSchema.safeParse('  ABCDEF-234567 ').success).toBe(true);
+  });
+
+  it('rejects look-alike characters, wrong lengths and junk', () => {
+    for (const bad of [
+      'ABCDE0-234567',
+      'ABCDEI-234567',
+      'ABCDEO-234567',
+      'ABCDE1-234567',
+      'ABCDEF-23456',
+      'ABCDEF--234567',
+      "ABC'; DROP",
+      '',
+    ]) {
+      expect(recoveryCodeSchema.safeParse(bad).success, bad).toBe(false);
+    }
+  });
+
+  it('requires both the password and a six-digit code to disable or regenerate', () => {
+    expect(mfaReauthRequestSchema.safeParse({ currentPassword: 'x', code: '123456' }).success).toBe(
+      true,
+    );
+    expect(mfaReauthRequestSchema.safeParse({ code: '123456' }).success).toBe(false);
+    expect(mfaReauthRequestSchema.safeParse({ currentPassword: 'x' }).success).toBe(false);
+    expect(mfaReauthRequestSchema.safeParse({ currentPassword: 'x', code: 'abcdef' }).success).toBe(
+      false,
+    );
+  });
+
+  it('requires a challenge token with a recovery code', () => {
+    expect(mfaRecoveryLoginRequestSchema.safeParse({ recoveryCode: 'ABCDEF-234567' }).success).toBe(
+      false,
+    );
+    expect(
+      mfaRecoveryLoginRequestSchema.safeParse({ mfaToken: 't', recoveryCode: 'ABCDEF-234567' })
+        .success,
+    ).toBe(true);
   });
 });

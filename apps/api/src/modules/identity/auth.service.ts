@@ -8,6 +8,7 @@ import { Clock } from '../../common/time/clock';
 import { AuditService } from '../audit/audit.service';
 import { AccessTokenService } from './access-token.service';
 import { LockoutService } from './lockout.service';
+import { type MfaChallenge, MfaChallengeService } from './mfa/mfa-challenge.service';
 import { SessionService, type IssuedRefreshToken } from './session.service';
 import { createSlug } from './slug';
 
@@ -17,6 +18,12 @@ export interface AuthTokens {
   expiresIn: number;
   refresh: IssuedRefreshToken;
 }
+
+export type LoginMethod = 'password' | 'totp' | 'recovery_code';
+
+/** Password accepted, but the account needs its second factor before a session exists. */
+export type LoginResult =
+  { kind: 'authenticated'; tokens: AuthTokens } | { kind: 'mfa_required'; challenge: MfaChallenge };
 
 const DEFAULT_ORGANIZATION_SETTINGS = { baseCurrency: 'USD', timezone: 'UTC' };
 
@@ -34,6 +41,7 @@ export class AuthService {
     private readonly audit: AuditService,
     private readonly clock: Clock,
     private readonly lockout: LockoutService,
+    private readonly challenges: MfaChallengeService,
   ) {}
 
   /**
@@ -114,7 +122,7 @@ export class AuthService {
     }
   }
 
-  async login(input: LoginRequest, meta: RequestMeta): Promise<AuthTokens> {
+  async login(input: LoginRequest, meta: RequestMeta): Promise<LoginResult> {
     const user = await this.prisma.user.findUnique({ where: { email: input.email } });
 
     if (!user) {
@@ -144,38 +152,71 @@ export class AuthService {
     const upgradedHash = this.hasher.needsRehash(user.passwordHash)
       ? await this.hasher.hash(input.password)
       : undefined;
+
+    if (user.mfaEnabledAt) {
+      // The failure counter is deliberately NOT reset here: it clears only after a complete login.
+      // Otherwise someone who knows the password could interleave correct passwords between code
+      // guesses and never lock the account.
+      if (upgradedHash) {
+        await this.prisma.user.update({
+          where: { id: user.id },
+          data: { passwordHash: upgradedHash },
+        });
+      }
+      return { kind: 'mfa_required', challenge: this.challenges.issue(user.id) };
+    }
+
+    return {
+      kind: 'authenticated',
+      tokens: await this.completeLogin(user.id, meta, { method: 'password', upgradedHash }),
+    };
+  }
+
+  /**
+   * Opens the session for a user who has passed every required factor, clears
+   * the failure counter and audits the sign-in. Used by the password-only
+   * login and by both second-factor completions.
+   */
+  async completeLogin(
+    userId: string,
+    meta: RequestMeta,
+    details: { method: LoginMethod; upgradedHash?: string | undefined },
+  ): Promise<AuthTokens> {
     const membership = await this.prisma.membership.findFirst({
-      where: { userId: user.id, organization: { status: 'ACTIVE' } },
+      where: { userId, organization: { status: 'ACTIVE' } },
       orderBy: { createdAt: 'asc' },
     });
 
     return this.prisma.$transaction(async (tx) => {
       await tx.user.update({
-        where: { id: user.id },
+        where: { id: userId },
         data: {
           failedLoginAttempts: 0,
           lockedUntil: null,
-          ...(upgradedHash && { passwordHash: upgradedHash }),
+          ...(details.upgradedHash && { passwordHash: details.upgradedHash }),
         },
       });
       const session = await this.sessions.open(tx, {
-        userId: user.id,
+        userId,
         organizationId: membership?.organizationId ?? null,
         meta,
       });
       await this.audit.record(
         {
           action: 'identity.login.succeeded',
-          actorUserId: user.id,
+          actorUserId: userId,
           organizationId: membership?.organizationId ?? null,
           targetType: 'session',
           targetId: session.sessionId,
-          metadata: { passwordRehashed: upgradedHash !== undefined },
+          metadata: {
+            method: details.method,
+            passwordRehashed: details.upgradedHash !== undefined,
+          },
           meta,
         },
         tx,
       );
-      return this.toTokens(user.id, session);
+      return this.toTokens(userId, session);
     });
   }
 

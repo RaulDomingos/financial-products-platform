@@ -10,6 +10,7 @@ erDiagram
   organizations |o--o{ sessions : "active in"
   sessions ||--o{ refresh_tokens : "rotates"
   users ||--o{ password_reset_tokens : "requests"
+  users ||--o{ mfa_recovery_codes : "holds"
   organizations ||--o{ invitations : "issues"
   users ||--o{ invitations : "invites"
   users |o--o{ invitations : "accepts"
@@ -68,6 +69,12 @@ erDiagram
     char token_hash UK "SHA-256"
     timestamptz expires_at
     timestamptz used_at
+  }
+  mfa_recovery_codes {
+    uuid id PK
+    uuid user_id FK
+    char code_hash UK "SHA-256 of the normalized code"
+    timestamptz used_at "claimed atomically, single use"
   }
   invitations {
     uuid id PK
