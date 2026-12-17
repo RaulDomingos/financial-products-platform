@@ -1,6 +1,6 @@
 import { RECOVERY_CODE_COUNT } from '@fpp/contracts';
 import { hash as weakHash } from '@node-rs/argon2';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { SecretBox } from '../src/common/crypto/secret-box';
 import { generateOpaqueToken } from '../src/common/crypto/tokens';
 import { Clock, FixedClock, MINUTE, SECOND } from '../src/common/time/clock';
@@ -214,16 +214,35 @@ describe('multi-factor authentication', () => {
       expect(audit.metadata).toMatchObject({ revokedSessions: 1 });
     });
 
-    it('lets exactly one of two simultaneous confirmations activate it', async () => {
+    it('lets exactly one of two confirmations that are in flight together activate it', async () => {
       const account = await registerAccount(t);
       const secret = (await setupRequest(account).expect(200)).body.secret as string;
       const code = await codeNow(secret);
 
-      const results = await Promise.all([
-        enableRequest(account, code),
-        enableRequest(account, code),
-      ]);
+      // Hold both requests inside the window between "setup is pending" and "activate",
+      // so the outcome depends on the atomic UPDATE and not on which one read first.
+      const totp = t.app.get(TotpService);
+      const verify = totp.verify.bind(totp);
+      let arrived = 0;
+      let release!: () => void;
+      const barrier = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const spy = vi.spyOn(totp, 'verify').mockImplementation(async (...args) => {
+        arrived += 1;
+        if (arrived === 2) release();
+        await barrier;
+        return verify(...args);
+      });
 
+      let results;
+      try {
+        results = await Promise.all([enableRequest(account, code), enableRequest(account, code)]);
+      } finally {
+        spy.mockRestore();
+      }
+
+      expect(arrived).toBe(2);
       expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
       const user = await userOf(account.email);
       expect(await t.prisma.mfaRecoveryCode.count({ where: { userId: user.id } })).toBe(
