@@ -26,6 +26,13 @@ describe('session management and organization switching', () => {
     await t.close();
   });
 
+  interface SessionView {
+    id: string;
+    userAgent: string | null;
+    lastUsedAt: string;
+    current: boolean;
+  }
+
   const NOT_FOUND = 'https://errors.fpp.dev/not-found';
   const authed = (account: { accessToken: string }) => ({
     Authorization: bearer(account.accessToken),
@@ -62,14 +69,13 @@ describe('session management and organization switching', () => {
 
       const asLaptop = await listSessions(laptop).expect(200);
       expect(asLaptop.headers['cache-control']).toBe('no-store');
-      expect(asLaptop.body).toHaveLength(3);
-      expect(asLaptop.body.filter((s: { current: boolean }) => s.current)).toHaveLength(1);
-      expect(asLaptop.body.find((s: { current: boolean }) => s.current).userAgent).toBe(
-        'Laptop/2.0',
-      );
+      const laptopView = asLaptop.body as SessionView[];
+      expect(laptopView).toHaveLength(3);
+      expect(laptopView.filter((session) => session.current)).toHaveLength(1);
+      expect(laptopView.find((session) => session.current)?.userAgent).toBe('Laptop/2.0');
 
-      const asPhone = await listSessions(phone).expect(200);
-      expect(asPhone.body.find((s: { current: boolean }) => s.current).userAgent).toBe('Phone/1.0');
+      const phoneView = (await listSessions(phone).expect(200)).body as SessionView[];
+      expect(phoneView.find((session) => session.current)?.userAgent).toBe('Phone/1.0');
     });
 
     it('orders by most recent activity and exposes no credential material', async () => {
