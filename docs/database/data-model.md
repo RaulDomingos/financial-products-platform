@@ -37,6 +37,7 @@ Application-level checks remain the first line of defense; these constraints mak
 | `sessions`              | One per signed-in device; holds the active organization    | `(user_id, revoked_at)`                                   |
 | `refresh_tokens`        | Rotating refresh tokens; `used_at` enables reuse detection | `token_hash` unique, `session_id`                         |
 | `password_reset_tokens` | Single-use, 30-minute tokens                               | `token_hash` unique                                       |
+| `mfa_recovery_codes`    | Single-use MFA recovery code hashes (10 per account)       | `code_hash` unique, `(user_id, used_at)`                  |
 | `invitations`           | Email invitations with role, expiry and outcome            | `token_hash` unique, `(organization_id, created_at desc)` |
 | `audit_logs`            | Append-only security and business event log                | `(organization_id, id desc)`, `(actor_user_id, id desc)`  |
 
