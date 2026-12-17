@@ -35,3 +35,4 @@ _Last updated: 2026-12-17_
 - **2026-12-17**: API foundation, CI with required checks and branch protection.
 - **2026-12-17**: identity infrastructure: token hashing, Argon2id hasher, AES-256-GCM secret box, injectable clock, mailer (log/memory/smtp), transactional audit service.
 - **2026-12-17**: authentication core: registration, login with progressive lockout, rotating refresh tokens with reuse detection, logout, global auth guard, per-client rate limiting, `GET /v1/me`.
+- **2026-12-17**: session management: list devices, revoke one or all others, switch active organization (owner-scoped, 404 on foreign ids).

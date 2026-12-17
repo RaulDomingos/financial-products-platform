@@ -89,6 +89,17 @@ flowchart LR
 
 Revoking a session, disabling a user, changing a role or suspending an organization takes effect on the **next request**, not when a token expires.
 
+## Managing sessions and switching organization
+
+| Endpoint                               | Rule                                                                                                                                                       |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/auth/sessions`                | Own, unrevoked, unexpired sessions only; the caller's is marked `current`                                                                                  |
+| `DELETE /v1/auth/sessions/:id`         | Lookup is `id AND owner`; someone else's session and an unknown id are the same 404, so ids cannot be probed. Ending the current session clears the cookie |
+| `POST /v1/auth/sessions/revoke-others` | One UPDATE for every other active session; one audit entry with the count, none if nothing was revoked                                                     |
+| `POST /v1/auth/switch-organization`    | Requires membership in an ACTIVE organization; not a member, unknown and suspended are the same 404                                                        |
+
+Switching changes **session state, not the token**: the access token stays valid, the new organization's role applies from the next request, and the user's other devices keep their own organization (ADR-005). Revoked sessions lose both tokens immediately because the guard checks the session row on every request.
+
 ## Rate limits
 
 | Budget                       | Default | Applies to                                          |
@@ -101,5 +112,5 @@ Counters are in memory (single instance) and move to Redis in Milestone 4. Clien
 ## Known limitations (tracked)
 
 - MFA is not enforced yet (step 5); the login response will gain an `MFA_REQUIRED` variant.
-- Password recovery and "sign out other devices" arrive in steps 4 and 3b.
+- Password recovery arrives in step 4 (it will also revoke every session).
 - Access tokens remain valid for the HTTP request in flight when a session is revoked; revocation is checked at request start.
