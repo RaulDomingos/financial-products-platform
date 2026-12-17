@@ -1,0 +1,26 @@
+{
+  "name": "financial-products-platform",
+  "version": "0.0.0",
+  "private": true,
+  "description": "B2B platform to configure, simulate and monitor structured financial products (fictional data).",
+  "license": "MIT",
+  "packageManager": "pnpm@12.3.4",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:integration": "turbo run test:integration",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "3.10.3",
+    "turbo": "2.11.17",
+    "typescript": "5.9.3"
+  }
+}
