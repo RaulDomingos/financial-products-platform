@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { escapeHtml, invitationEmail, passwordResetEmail } from './mail-templates';
+import {
+  escapeHtml,
+  invitationEmail,
+  passwordChangedEmail,
+  passwordResetEmail,
+} from './mail-templates';
 
 describe('escapeHtml', () => {
   it('neutralizes markup and quote characters', () => {
@@ -54,5 +59,33 @@ describe('passwordResetEmail', () => {
     expect(mail.text).toContain('30 minutes');
     expect(mail.text).toContain('works once');
     expect(mail.html).toContain('Choose a new password');
+  });
+});
+
+describe('passwordChangedEmail', () => {
+  const base = {
+    to: 'user@atlasridge.example',
+    secureAccountLink: 'http://localhost:3000/forgot-password',
+    changedAt: new Date('2026-12-17T20:00:00.000Z'),
+  };
+
+  it('tells the user what happened, when, and what to do if it was not them', () => {
+    const mail = passwordChangedEmail({ ...base, cause: 'change' });
+    expect(mail.subject).toBe('Your password was changed');
+    expect(mail.text).toContain('every other device was signed out');
+    expect(mail.text).toContain('2026-12-17T20:00:00.000Z');
+    expect(mail.text).toContain('If this was not you');
+    expect(mail.text).toContain(base.secureAccountLink);
+    expect(mail.html).toContain(`href="${base.secureAccountLink}"`);
+  });
+
+  it('describes a reset differently from a change', () => {
+    expect(passwordChangedEmail({ ...base, cause: 'reset' }).text).toContain('emailed link');
+    expect(passwordChangedEmail({ ...base, cause: 'reset' }).text).not.toContain('other device');
+  });
+
+  it('never contains a password or a token', () => {
+    const mail = passwordChangedEmail({ ...base, cause: 'reset' });
+    expect(mail.text + mail.html).not.toMatch(/token=|password=/i);
   });
 });
