@@ -1,0 +1,35 @@
+{
+  "name": "@fpp/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Zod schemas that define the API contract shared by the web app and the API (ADR-007).",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@fpp/config": "workspace:*",
+    "@types/node": "^22.20.8",
+    "eslint": "10.17.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
