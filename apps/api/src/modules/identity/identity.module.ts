@@ -1,14 +1,18 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { AppConfig } from '../../config/app-config';
+import { UsersModule } from '../users/users.module';
 import { AccessTokenService, JWT_ALGORITHM, JWT_ISSUER } from './access-token.service';
 import { AuthController } from './auth.controller';
 import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
+import { SessionManagementService } from './session-management.service';
+import { SessionsController } from './sessions.controller';
 import { SessionService } from './session.service';
 
 @Module({
   imports: [
+    UsersModule,
     JwtModule.registerAsync({
       inject: [AppConfig],
       useFactory: (config: AppConfig) => ({
@@ -17,8 +21,8 @@ import { SessionService } from './session.service';
       }),
     }),
   ],
-  controllers: [AuthController],
-  providers: [AccessTokenService, AuthService, SessionService, AuthGuard],
+  controllers: [AuthController, SessionsController],
+  providers: [AccessTokenService, AuthService, SessionService, SessionManagementService, AuthGuard],
   exports: [AuthGuard, AccessTokenService, SessionService],
 })
 export class IdentityModule {}
