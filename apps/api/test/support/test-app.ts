@@ -32,6 +32,7 @@ export const TEST_ENV = {
   JWT_ACCESS_SECRET: 'integration-test-secret-that-is-long-enough-123',
   MFA_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
   COOKIE_SECURE: 'false',
+  MAIL_TRANSPORT: 'memory',
 } as const;
 
 /**
