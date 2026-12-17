@@ -111,3 +111,40 @@ export const mfaCodeRequestSchema = z.object({
   code: totpCodeSchema,
 });
 export type MfaCodeRequest = z.infer<typeof mfaCodeRequestSchema>;
+
+/** Starting enrollment re-authenticates with the password: a stolen access token must not add a factor. */
+export const mfaSetupRequestSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+});
+export type MfaSetupRequest = z.infer<typeof mfaSetupRequestSchema>;
+
+/** Disabling MFA or regenerating recovery codes needs both the password and a current code. */
+export const mfaReauthRequestSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  code: totpCodeSchema,
+});
+export type MfaReauthRequest = z.infer<typeof mfaReauthRequestSchema>;
+
+/**
+ * Recovery codes are 12 characters in two groups of six, from an alphabet
+ * without look-alikes (no 0, 1, I or O). The dash is optional and case is
+ * ignored when the code is checked.
+ */
+export const recoveryCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-HJ-NP-Za-hj-np-z2-9]{6}-?[A-HJ-NP-Za-hj-np-z2-9]{6}$/, 'Malformed recovery code');
+
+export const mfaRecoveryLoginRequestSchema = z.object({
+  mfaToken: z.string().min(1).max(2048),
+  recoveryCode: recoveryCodeSchema,
+});
+export type MfaRecoveryLoginRequest = z.infer<typeof mfaRecoveryLoginRequestSchema>;
+
+export const RECOVERY_CODE_COUNT = 10;
+
+/** Shown exactly once, when MFA is enabled or the codes are regenerated. */
+export const recoveryCodesResponseSchema = z.object({
+  recoveryCodes: z.array(z.string()).length(RECOVERY_CODE_COUNT),
+});
+export type RecoveryCodesResponse = z.infer<typeof recoveryCodesResponseSchema>;
