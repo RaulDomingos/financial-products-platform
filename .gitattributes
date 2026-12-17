@@ -1,0 +1,7 @@
+# Normalize all text files to LF so Windows, macOS and Linux contributors share identical diffs.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.pdf binary
+*.xlsx binary
