@@ -1,0 +1,11 @@
+{
+  "extends": "@fpp/config/tsconfig/nestjs.json",
+  "display": "Integration tests run as ESM under Vitest, so they may use import.meta and ESM-only packages",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": [".", "../src", "../vitest.config.mts"]
+}
