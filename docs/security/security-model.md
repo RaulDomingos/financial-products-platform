@@ -13,6 +13,22 @@
 | Audit trail        | Tampering, repudiation           | Append-only audit table (no update/delete paths in code), actor + IP + user agent recorded                            |
 | Inputs             | Injection, XSS                   | Zod validation at the boundary, Prisma parameterized queries, React output escaping, strict security headers (helmet) |
 
+## Cryptographic primitives
+
+| Purpose                                    | Primitive                          | Implementation          | Notes                                                                                                                          |
+| ------------------------------------------ | ---------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Password storage                           | Argon2id, 19 MiB, 2 passes, 1 lane | `PasswordHasher`        | OWASP minimum pinned explicitly; `needsRehash()` upgrades weaker hashes at login; `burn()` equalizes timing for unknown emails |
+| Opaque tokens (refresh, reset, invitation) | 256-bit random, SHA-256 at rest    | `generateOpaqueToken()` | A fast hash is correct: the input has full entropy                                                                             |
+| MFA secrets                                | AES-256-GCM, 96-bit random nonce   | `SecretBox`             | Format `v1.<iv>.<tag>.<ciphertext>`; the user id is bound as AAD, so a ciphertext copied to another user fails authentication  |
+| Constant-time compare                      | `timingSafeEqual`                  | `safeEqual()`           | For values that must not leak through timing                                                                                   |
+| Audit metadata                             | Key-based redaction                | `AuditService`          | Credential-like keys are replaced with `[REDACTED]`                                                                            |
+
+Audit entries written for a change join that change's database transaction, so the log commits or rolls back with it. The log itself is append-only, enforced by a database trigger.
+
+## Outbound email
+
+Invitation and password-reset emails contain single-use links. In production the transport must be `smtp`: the `log` and `memory` transports drop messages, so the process refuses to start with them. User-controlled names are HTML-escaped in every template.
+
 ## Roles and permissions
 
 Permissions are defined in `packages/contracts` and enforced by the API.
