@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ZodSerializerInterceptor, ZodValidationPipe } from 'nestjs-zod';
 import { CryptoModule } from './common/crypto/crypto.module';
+import { BackgroundTasksModule } from './common/tasks/background-tasks.module';
 import { ClockModule } from './common/time/clock.module';
 import { ProblemDetailsFilter } from './common/http/problem-details.filter';
 import { ConfigModule } from './config/config.module';
@@ -22,6 +23,7 @@ import { UsersModule } from './modules/users/users.module';
     LoggingModule,
     DatabaseModule,
     ClockModule,
+    BackgroundTasksModule,
     CryptoModule,
     MailModule,
     AuditModule,

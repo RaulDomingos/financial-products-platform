@@ -89,3 +89,43 @@ export function passwordResetEmail(input: PasswordResetEmailInput): MailMessage 
   );
   return { to: input.to, subject, text, html };
 }
+
+export interface PasswordChangedEmailInput {
+  to: string;
+  cause: 'reset' | 'change';
+  /** Where to go if the user did not do this. */
+  secureAccountLink: string;
+  /** Other devices are signed out in both flows; the changing device stays in only for 'change'. */
+  changedAt: Date;
+}
+
+/**
+ * Security notice sent after every password change. It is the user's only
+ * chance to notice an account takeover, so it says what happened, when, what
+ * the platform did about it, and what to do if it was not them.
+ */
+export function passwordChangedEmail(input: PasswordChangedEmailInput): MailMessage {
+  const when = input.changedAt.toISOString();
+  const what =
+    input.cause === 'reset'
+      ? 'Your password was reset using an emailed link, and every device was signed out.'
+      : 'Your password was changed, and every other device was signed out.';
+  const subject = 'Your password was changed';
+  const text = [
+    what,
+    '',
+    `When: ${when}`,
+    '',
+    `If this was not you, reset your password right away: ${input.secureAccountLink}`,
+    '',
+    DISCLAIMER,
+  ].join('\n');
+  const html = layout(
+    'Your password was changed',
+    `<p>${escapeHtml(what)}</p>
+    <p>When: ${escapeHtml(when)}</p>
+    <p>If this was not you, reset your password right away.</p>`,
+    { label: 'Secure my account', url: input.secureAccountLink },
+  );
+  return { to: input.to, subject, text, html };
+}

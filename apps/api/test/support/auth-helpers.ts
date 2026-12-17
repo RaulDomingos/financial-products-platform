@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { Response } from 'supertest';
+import { BackgroundTasks } from '../../src/common/tasks/background-tasks';
+import { Mailer, type MailMessage } from '../../src/infrastructure/mail/mailer';
+import type { MemoryMailer } from '../../src/infrastructure/mail/memory.mailer';
 import { REFRESH_COOKIE } from '../../src/modules/identity/refresh-cookie';
 import type { TestApp } from './test-app';
 
@@ -65,4 +68,27 @@ export function refreshRequest(t: TestApp, refreshToken: string) {
 
 export function meRequest(t: TestApp, accessToken: string) {
   return t.http.get('/v1/me').set('Authorization', bearer(accessToken));
+}
+
+// ---------------------------------------------------------------- email helpers
+
+export const outbox = (t: TestApp): MemoryMailer => t.app.get<Mailer, MemoryMailer>(Mailer);
+
+/** Waits for work the API deferred until after responding (emails). */
+export const settle = (t: TestApp): Promise<void> => t.app.get(BackgroundTasks).drain();
+
+export const resetEmailsTo = (t: TestApp, email: string): MailMessage[] =>
+  outbox(t)
+    .to(email)
+    .filter((mail) => mail.subject === 'Reset your password');
+
+export const noticeEmailsTo = (t: TestApp, email: string): MailMessage[] =>
+  outbox(t)
+    .to(email)
+    .filter((mail) => mail.subject === 'Your password was changed');
+
+export function resetTokenFrom(mail: MailMessage | undefined): string {
+  const token = /token=([A-Za-z0-9_-]+)/.exec(mail?.text ?? '')?.[1];
+  if (!token) throw new Error('No reset token in the email');
+  return token;
 }
