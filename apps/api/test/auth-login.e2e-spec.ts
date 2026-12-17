@@ -65,7 +65,9 @@ describe('POST /v1/auth/login', () => {
     const unknownEmail = await loginRequest(t, uniqueEmail('ghost'), PASSWORD).expect(401);
 
     expect(wrongPassword.body.type).toBe('https://errors.fpp.dev/invalid-credentials');
-    expect(problemCore(wrongPassword.body)).toEqual(problemCore(unknownEmail.body));
+    expect(problemCore(wrongPassword.body as Record<string, unknown>)).toEqual(
+      problemCore(unknownEmail.body as Record<string, unknown>),
+    );
     expect(refreshSetCookie(wrongPassword)).toBeUndefined();
   });
 

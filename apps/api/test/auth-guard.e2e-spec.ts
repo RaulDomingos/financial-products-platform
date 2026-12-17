@@ -190,7 +190,10 @@ describe('authentication guard and GET /v1/me', () => {
     });
 
     it('documents bearer authentication in the OpenAPI spec', async () => {
-      const spec = (await t.http.get('/docs/openapi.json').expect(200)).body;
+      const spec = (await t.http.get('/docs/openapi.json').expect(200)).body as {
+        paths: Record<string, unknown>;
+        components: { securitySchemes: Record<string, unknown> };
+      };
       expect(Object.keys(spec.paths)).toEqual(
         expect.arrayContaining([
           '/v1/auth/register',
