@@ -16,6 +16,7 @@ export const AUDIT_ACTIONS = [
   'identity.password.reset_requested',
   'identity.password.reset',
   'identity.password.changed',
+  'identity.password.change_rejected',
   'identity.mfa.enabled',
   'identity.mfa.disabled',
   'organizations.organization.created',
