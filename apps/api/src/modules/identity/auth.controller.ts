@@ -4,12 +4,15 @@ import {
   ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiExtraModels,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
+  getSchemaPath,
 } from '@nestjs/swagger';
+import { type LoginResponse, loginResponseSchema } from '@fpp/contracts';
 import type { Request, Response } from 'express';
 import { ZodSerializerDto } from 'nestjs-zod';
 import { Public } from '../../common/auth/public.decorator';
@@ -17,17 +20,19 @@ import { Problems } from '../../common/http/problem.exception';
 import { Meta, type RequestMeta } from '../../common/http/request-meta';
 import { AppConfig } from '../../config/app-config';
 import { StrictRateLimit } from '../../infrastructure/rate-limit/rate-limit.module';
-import { AuthService, type AuthTokens } from './auth.service';
+import { AuthService } from './auth.service';
 import {
   AccessTokenResponseDto,
   ForgotPasswordDto,
   LoginDto,
+  MfaChallengeResponseDto,
   RegisterDto,
   ResetPasswordDto,
 } from './identity.dto';
 import { PasswordRecoveryService } from './password-recovery.service';
-import { clearRefreshCookie, REFRESH_COOKIE, setRefreshCookie } from './refresh-cookie';
+import { clearRefreshCookie, REFRESH_COOKIE } from './refresh-cookie';
 import { SessionService } from './session.service';
+import { authenticatedResponse } from './token-response';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -56,26 +61,39 @@ export class AuthController {
     @Meta() meta: RequestMeta,
     @Res({ passthrough: true }) response: Response,
   ) {
-    return this.respond(response, await this.auth.register(body, meta));
+    return authenticatedResponse(response, this.config, await this.auth.register(body, meta));
   }
 
   @Post('login')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
-  @ZodSerializerDto(AccessTokenResponseDto)
   @ApiOperation({
     summary: 'Sign in with email and password',
     description:
-      'Returns an access token and sets the refresh cookie. When MFA is enabled (Milestone 1, step 5) the response becomes a challenge instead.',
+      'Returns an access token and sets the refresh cookie. When the account has MFA enabled it returns an MFA_REQUIRED challenge instead and opens no session: complete it with /auth/mfa/verify or /auth/mfa/recovery.',
   })
-  @ApiOkResponse({ type: AccessTokenResponseDto })
+  @ApiExtraModels(AccessTokenResponseDto, MfaChallengeResponseDto)
+  @ApiOkResponse({
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(AccessTokenResponseDto) },
+        { $ref: getSchemaPath(MfaChallengeResponseDto) },
+      ],
+    },
+  })
   @ApiUnauthorizedResponse({ description: 'The email or password is incorrect.' })
   async login(
     @Body() body: LoginDto,
     @Meta() meta: RequestMeta,
     @Res({ passthrough: true }) response: Response,
-  ) {
-    return this.respond(response, await this.auth.login(body, meta));
+  ): Promise<LoginResponse> {
+    const result = await this.auth.login(body, meta);
+    // A union cannot be a Zod DTO class, so the response is validated explicitly.
+    return loginResponseSchema.parse(
+      result.kind === 'mfa_required'
+        ? { status: 'MFA_REQUIRED', ...result.challenge }
+        : authenticatedResponse(response, this.config, result.tokens),
+    );
   }
 
   @Post('refresh')
@@ -99,7 +117,11 @@ export class AuthController {
       throw Problems.unauthorized('The refresh token is missing.', 'invalid-refresh-token');
     }
     const rotated = await this.sessions.rotate(cookie, meta);
-    return this.respond(response, this.auth.toTokens(rotated.userId, rotated));
+    return authenticatedResponse(
+      response,
+      this.config,
+      this.auth.toTokens(rotated.userId, rotated),
+    );
   }
 
   @Post('logout')
@@ -155,15 +177,5 @@ export class AuthController {
   ): Promise<void> {
     await this.recovery.resetPassword(body, meta);
     clearRefreshCookie(response, this.config);
-  }
-
-  private respond(response: Response, tokens: AuthTokens) {
-    setRefreshCookie(response, this.config, tokens.refresh);
-    return {
-      status: 'AUTHENTICATED' as const,
-      accessToken: tokens.accessToken,
-      tokenType: 'Bearer' as const,
-      expiresIn: tokens.expiresIn,
-    };
   }
 }
