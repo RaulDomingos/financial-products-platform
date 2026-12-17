@@ -1,6 +1,13 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+allowBuilds:
+  '@embedded-postgres/darwin-arm64': true
+  '@embedded-postgres/linux-x64': true
+  '@embedded-postgres/windows-x64': true
+  '@prisma/engines': true
+  esbuild: true
+  prisma: true
 minimumReleaseAgeExclude:
   - '@turbo/darwin-64@2.11.17'
   - '@turbo/darwin-arm64@2.11.17'
