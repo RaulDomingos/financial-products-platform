@@ -52,6 +52,7 @@ model User {
   memberships         Membership[]
   sessions            Session[]
   passwordResetTokens PasswordResetToken[]
+  mfaRecoveryCodes    MfaRecoveryCode[]
   invitationsSent     Invitation[]         @relation("InvitationInviter")
   invitationsAccepted Invitation[]         @relation("InvitationAcceptor")
   auditLogs           AuditLog[]
@@ -60,20 +61,20 @@ model User {
 }
 
 model Session {
-  id                   String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  userId               String        @map("user_id") @db.Uuid
+  id                   String         @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId               String         @map("user_id") @db.Uuid
   /// Organization the session currently acts on; resolved against memberships on every request.
-  activeOrganizationId String?       @map("active_organization_id") @db.Uuid
-  userAgent            String?       @map("user_agent") @db.VarChar(512)
-  ipAddress            String?       @map("ip_address") @db.VarChar(45)
-  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  lastUsedAt           DateTime      @default(now()) @map("last_used_at") @db.Timestamptz(3)
+  activeOrganizationId String?        @map("active_organization_id") @db.Uuid
+  userAgent            String?        @map("user_agent") @db.VarChar(512)
+  ipAddress            String?        @map("ip_address") @db.VarChar(45)
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt           DateTime       @default(now()) @map("last_used_at") @db.Timestamptz(3)
   /// Absolute lifetime: refresh rotation never extends a session past this instant.
-  expiresAt            DateTime      @map("expires_at") @db.Timestamptz(3)
-  revokedAt            DateTime?     @map("revoked_at") @db.Timestamptz(3)
-  revokedReason        String?       @map("revoked_reason") @db.VarChar(64)
-  user                 User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  activeOrganization   Organization? @relation(fields: [activeOrganizationId], references: [id], onDelete: SetNull)
+  expiresAt            DateTime       @map("expires_at") @db.Timestamptz(3)
+  revokedAt            DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  revokedReason        String?        @map("revoked_reason") @db.VarChar(64)
+  user                 User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeOrganization   Organization?  @relation(fields: [activeOrganizationId], references: [id], onDelete: SetNull)
   refreshTokens        RefreshToken[]
 
   @@index([userId, revokedAt])
@@ -108,6 +109,20 @@ model PasswordResetToken {
   @@map("password_reset_tokens")
 }
 
+/// One row per recovery code issued with MFA. Only the SHA-256 of the normalized code is
+/// stored; a code is claimed atomically (used_at) so it works exactly once.
+model MfaRecoveryCode {
+  id        String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @unique @map("code_hash") @db.Char(64)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt])
+  @@map("mfa_recovery_codes")
+}
+
 // ============================================================================
 // Organizations (tenants)
 // ============================================================================
@@ -126,14 +141,14 @@ enum OrganizationRole {
 }
 
 model Organization {
-  id          String             @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  name        String             @db.VarChar(120)
-  slug        String             @unique @db.VarChar(80)
-  status      OrganizationStatus @default(ACTIVE)
+  id        String             @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  name      String             @db.VarChar(120)
+  slug      String             @unique @db.VarChar(80)
+  status    OrganizationStatus @default(ACTIVE)
   /// Validated by the organizationSettingsSchema contract (base currency, timezone).
-  settings    Json               @default("{}")
-  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  settings  Json               @default("{}")
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   memberships Membership[]
   invitations Invitation[]
