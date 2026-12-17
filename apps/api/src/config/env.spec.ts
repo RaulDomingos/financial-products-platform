@@ -31,4 +31,26 @@ describe('parseEnv', () => {
       /COOKIE_SECURE/,
     );
   });
+
+  describe('mail configuration', () => {
+    it('defaults to logging emails outside production', () => {
+      expect(parseEnv(valid).MAIL_TRANSPORT).toBe('log');
+    });
+
+    it('requires an smtp url when delivering over smtp', () => {
+      expect(() => parseEnv({ ...valid, MAIL_TRANSPORT: 'smtp' })).toThrow(/SMTP_URL/);
+      const env = parseEnv({
+        ...valid,
+        MAIL_TRANSPORT: 'smtp',
+        SMTP_URL: 'smtp://localhost:1025',
+      });
+      expect(env.SMTP_URL).toBe('smtp://localhost:1025');
+    });
+
+    it('refuses to run production with a transport that drops messages', () => {
+      const production = { ...valid, NODE_ENV: 'production', JWT_ACCESS_SECRET: 'p'.repeat(40) };
+      expect(() => parseEnv({ ...production, MAIL_TRANSPORT: 'log' })).toThrow(/MAIL_TRANSPORT/);
+      expect(() => parseEnv({ ...production, MAIL_TRANSPORT: 'memory' })).toThrow(/MAIL_TRANSPORT/);
+    });
+  });
 });

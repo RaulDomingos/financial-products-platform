@@ -32,3 +32,5 @@ _Last updated: 2026-12-17_
 ## Changelog
 
 - **2026-12-17**: repository created; monorepo foundation and architecture baseline.
+- **2026-12-17**: API foundation, CI with required checks and branch protection.
+- **2026-12-17**: identity infrastructure: token hashing, Argon2id hasher, AES-256-GCM secret box, injectable clock, mailer (log/memory/smtp), transactional audit service.
