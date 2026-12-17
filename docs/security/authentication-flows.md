@@ -100,6 +100,49 @@ Revoking a session, disabling a user, changing a role or suspending an organizat
 
 Switching changes **session state, not the token**: the access token stays valid, the new organization's role applies from the next request, and the user's other devices keep their own organization (ADR-005). Revoked sessions lose both tokens immediately because the guard checks the session row on every request.
 
+## Password recovery and change
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as User
+  participant A as API
+  participant BG as Background tasks
+  participant DB as PostgreSQL
+  participant M as Mailer
+
+  U->>A: POST /v1/auth/forgot-password {email}
+  A-->>U: 202 (empty body, always)
+  A->>BG: schedule processing
+  BG->>DB: user exists and is ACTIVE?
+  alt unknown or disabled
+    BG-->>BG: nothing (no write, no email)
+  else fewer than 3 requests in the last hour
+    BG->>DB: supersede older links, store SHA-256 of new token (30 min), audit
+    BG->>M: email with single-use link
+  else cap reached
+    BG->>DB: audit outcome "throttled" (no email)
+  end
+
+  U->>A: POST /v1/auth/reset-password {token, newPassword}
+  A->>DB: token exists, unused, unexpired, user ACTIVE?
+  A->>DB: BEGIN, claim token (UPDATE ... WHERE used_at IS NULL)
+  A->>DB: new hash, clear lockout, revoke ALL sessions, audit, COMMIT
+  A-->>U: 204 (not signed in: log in with the new password)
+  A->>BG: security notice email
+```
+
+| Property                    | How                                                                                                                                                                                       |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No account enumeration      | The 202 is identical and **all** work, including database access, runs after the response; a slow SMTP server cannot be timed                                                             |
+| Inbox flooding              | At most 3 emails per account per hour; further requests still answer 202                                                                                                                  |
+| Single use                  | Atomic claim; of two simultaneous submissions exactly one wins                                                                                                                            |
+| Opaque failure              | Unknown, used, expired and disabled-account links all return the same `invalid-reset-token`                                                                                               |
+| Mailbox access is not trust | Reset signs out every device, and does not sign the caller in, so a future MFA step cannot be bypassed                                                                                    |
+| Change keeps the caller     | `change-password` signs out the _other_ devices and keeps the current one                                                                                                                 |
+| Shared lockout              | Wrong current passwords count toward the same counter as login (a stolen access token buys no extra guesses) and answer 422, not 401, so clients do not mistake it for an expired session |
+| Notice                      | Every change emails the owner (what, when, what to do if it was not them) without any credential                                                                                          |
+
 ## Rate limits
 
 | Budget                       | Default | Applies to                                          |
@@ -112,5 +155,5 @@ Counters are in memory (single instance) and move to Redis in Milestone 4. Clien
 ## Known limitations (tracked)
 
 - MFA is not enforced yet (step 5); the login response will gain an `MFA_REQUIRED` variant.
-- Password recovery arrives in step 4 (it will also revoke every session).
+- Reset emails are sent from an in-process background task (interim): a crash between the database commit and delivery loses that email. Milestone 4 moves notifications to a durable BullMQ queue with the transactional outbox.
 - Access tokens remain valid for the HTTP request in flight when a session is revoked; revocation is checked at request start.
