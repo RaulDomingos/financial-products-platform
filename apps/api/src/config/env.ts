@@ -39,6 +39,10 @@ export const envSchema = z
     MAIL_TRANSPORT: z.enum(['log', 'memory', 'smtp']).default('log'),
     MAIL_FROM: z.string().min(3).default('Financial Products Platform <no-reply@fpp.example>'),
     SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
+    /** Requests per minute per client IP across the whole API. */
+    RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(300),
+    /** Requests per minute per client IP on credential endpoints (register, login, refresh...). */
+    AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(10),
   })
   .superRefine((env, ctx) => {
     if (env.MAIL_TRANSPORT === 'smtp' && !env.SMTP_URL) {

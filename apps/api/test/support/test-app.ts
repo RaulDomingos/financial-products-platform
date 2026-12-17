@@ -33,6 +33,9 @@ export const TEST_ENV = {
   MFA_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
   COOKIE_SECURE: 'false',
   MAIL_TRANSPORT: 'memory',
+  // Generous by default so suites can log in repeatedly; the rate-limit suite lowers it.
+  RATE_LIMIT_PER_MINUTE: '100000',
+  AUTH_RATE_LIMIT_PER_MINUTE: '100000',
 } as const;
 
 /**
