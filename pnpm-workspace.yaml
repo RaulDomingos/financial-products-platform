@@ -18,3 +18,8 @@ minimumReleaseAgeExclude:
   - '@turbo/windows-64@2.11.17'
   - '@turbo/windows-arm64@2.11.17'
   - turbo@2.11.17
+overrides:
+  # GHSA-7589-6fvf-x4pw (ReDoS in Schema.TemplateLiteral). Pulled in by
+  # @prisma/config, which pins 3.20.0. Same major, patched minor; remove once
+  # Prisma ships a release depending on >=3.22.1.
+  effect: 3.22.6
