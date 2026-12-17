@@ -35,9 +35,27 @@ export const envSchema = z
     }),
     COOKIE_SECURE: booleanFromString.default(true),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+    /** log: print emails to the console (development). memory: keep them in an outbox (tests). smtp: deliver. */
+    MAIL_TRANSPORT: z.enum(['log', 'memory', 'smtp']).default('log'),
+    MAIL_FROM: z.string().min(3).default('Financial Products Platform <no-reply@fpp.example>'),
+    SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
   })
   .superRefine((env, ctx) => {
+    if (env.MAIL_TRANSPORT === 'smtp' && !env.SMTP_URL) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMTP_URL'],
+        message: 'SMTP_URL is required when MAIL_TRANSPORT=smtp',
+      });
+    }
     if (env.NODE_ENV !== 'production') return;
+    if (env.MAIL_TRANSPORT !== 'smtp') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['MAIL_TRANSPORT'],
+        message: 'Production must deliver email over smtp (log and memory drop messages)',
+      });
+    }
     if (env.JWT_ACCESS_SECRET === PLACEHOLDER_SECRET) {
       ctx.addIssue({
         code: 'custom',
