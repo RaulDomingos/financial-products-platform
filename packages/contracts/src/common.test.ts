@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { emailSchema, opaqueTokenSchema, passwordSchema, totpCodeSchema } from './common';
+import { loginResponseSchema, registerRequestSchema } from './identity';
+import { updateOrganizationRequestSchema } from './organizations';
+
+describe('common schemas', () => {
+  it('normalizes emails to trimmed lowercase', () => {
+    expect(emailSchema.parse('  Ana.Silva@Example.COM ')).toBe('ana.silva@example.com');
+  });
+
+  it('rejects malformed emails', () => {
+    expect(emailSchema.safeParse('not-an-email').success).toBe(false);
+  });
+
+  it('enforces the password length policy', () => {
+    expect(passwordSchema.safeParse('short').success).toBe(false);
+    expect(passwordSchema.safeParse('a'.repeat(12)).success).toBe(true);
+    expect(passwordSchema.safeParse('a'.repeat(129)).success).toBe(false);
+  });
+
+  it('accepts only url-safe opaque tokens', () => {
+    expect(opaqueTokenSchema.safeParse('A'.repeat(43)).success).toBe(true);
+    expect(opaqueTokenSchema.safeParse(`${'A'.repeat(40)}'; DROP`).success).toBe(false);
+  });
+
+  it('accepts only six-digit TOTP codes', () => {
+    expect(totpCodeSchema.safeParse('123456').success).toBe(true);
+    expect(totpCodeSchema.safeParse('12345a').success).toBe(false);
+  });
+});
+
+describe('identity contracts', () => {
+  it('validates a registration request', () => {
+    const result = registerRequestSchema.safeParse({
+      email: 'Owner@Fictional-Bank.test',
+      password: 'correct horse battery',
+      displayName: 'Ana Silva',
+      organizationName: 'Fictional Bank',
+    });
+    expect(result.success).toBe(true);
+    expect(result.data?.email).toBe('owner@fictional-bank.test');
+  });
+
+  it('discriminates login responses by status', () => {
+    const challenge = loginResponseSchema.parse({
+      status: 'MFA_REQUIRED',
+      mfaToken: 'token',
+      expiresIn: 300,
+    });
+    expect(challenge.status).toBe('MFA_REQUIRED');
+  });
+});
+
+describe('organization contracts', () => {
+  it('rejects an empty update', () => {
+    expect(updateOrganizationRequestSchema.safeParse({}).success).toBe(false);
+  });
+});
