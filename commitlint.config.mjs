@@ -29,6 +29,7 @@ export default {
         'infra',
         'ci',
         'docs',
+        'adr',
         'deps',
         'release',
       ],
