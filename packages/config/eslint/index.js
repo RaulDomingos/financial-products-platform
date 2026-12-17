@@ -19,7 +19,10 @@ export function createConfig({ tsconfigRootDir, ignores = [] }) {
     {
       languageOptions: {
         globals: { ...globals.node },
-        parserOptions: { projectService: true, tsconfigRootDir },
+        parserOptions: {
+          projectService: { allowDefaultProject: ['*.config.mts'] },
+          tsconfigRootDir,
+        },
       },
       rules: {
         '@typescript-eslint/consistent-type-imports': [
