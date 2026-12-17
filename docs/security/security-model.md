@@ -13,6 +13,20 @@
 | Audit trail        | Tampering, repudiation           | Append-only audit table (no update/delete paths in code), actor + IP + user agent recorded                            |
 | Inputs             | Injection, XSS                   | Zod validation at the boundary, Prisma parameterized queries, React output escaping, strict security headers (helmet) |
 
+## Authentication
+
+See [authentication-flows.md](./authentication-flows.md) for the diagrams. Summary of controls and their tests:
+
+| Control           | Behavior                                                                                                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Credential errors | One identical `invalid-credentials` response for unknown email, wrong password, locked and disabled accounts; unknown emails and locked accounts still pay for a hash verification |
+| Lockout           | 5 failures lock the account 1 minute, doubling per extra failure up to 15 minutes; resets on success                                                                               |
+| Access token      | 15 minutes, HS256, algorithm and issuer pinned; `alg: none`, foreign issuer and edited payloads are rejected                                                                       |
+| Refresh token     | Rotated on every use, claimed atomically; replay after 10 s revokes the session; never outlives the 30-day session                                                                 |
+| Per-request state | Session, user, membership and organization are re-read on every request                                                                                                            |
+| Rate limiting     | Strict per-client budget shared by all credential routes; `Retry-After` on 429                                                                                                     |
+| Cookie            | `HttpOnly`, `SameSite=Strict`, `Secure` (configurable), `Path=/v1/auth`                                                                                                            |
+
 ## Cryptographic primitives
 
 | Purpose                                    | Primitive                          | Implementation          | Notes                                                                                                                          |

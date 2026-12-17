@@ -7,5 +7,5 @@
 | Decisions    | [Architecture Decision Records](./adr/README.md)                                                                                                                                          |
 | Database     | [Data model](./database/data-model.md) · [ER diagram](./database/er-diagram.md)                                                                                                           |
 | API          | [API guidelines](./api/api-guidelines.md)                                                                                                                                                 |
-| Security     | [Security model](./security/security-model.md)                                                                                                                                            |
+| Security     | [Security model](./security/security-model.md) · [Authentication flows](./security/authentication-flows.md)                                                                               |
 | Testing      | [Testing strategy](./testing/testing-strategy.md)                                                                                                                                         |
