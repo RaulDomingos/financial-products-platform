@@ -1,8 +1,11 @@
 import {
   accessTokenResponseSchema,
+  changePasswordRequestSchema,
+  forgotPasswordRequestSchema,
   idSchema,
   loginRequestSchema,
   registerRequestSchema,
+  resetPasswordRequestSchema,
   sessionSummarySchema,
   switchOrganizationRequestSchema,
 } from '@fpp/contracts';
@@ -15,3 +18,6 @@ export class AccessTokenResponseDto extends createZodDto(accessTokenResponseSche
 export class SessionSummaryDto extends createZodDto(sessionSummarySchema) {}
 export class SwitchOrganizationDto extends createZodDto(switchOrganizationRequestSchema) {}
 export class SessionParamsDto extends createZodDto(z.object({ id: idSchema })) {}
+export class ForgotPasswordDto extends createZodDto(forgotPasswordRequestSchema) {}
+export class ResetPasswordDto extends createZodDto(resetPasswordRequestSchema) {}
+export class ChangePasswordDto extends createZodDto(changePasswordRequestSchema) {}
