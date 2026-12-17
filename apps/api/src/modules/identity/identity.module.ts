@@ -7,6 +7,8 @@ import { AuthController } from './auth.controller';
 import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
 import { LockoutService } from './lockout.service';
+import { PasswordController } from './password.controller';
+import { PasswordRecoveryService } from './password-recovery.service';
 import { SessionManagementService } from './session-management.service';
 import { SessionsController } from './sessions.controller';
 import { SessionService } from './session.service';
@@ -22,13 +24,14 @@ import { SessionService } from './session.service';
       }),
     }),
   ],
-  controllers: [AuthController, SessionsController],
+  controllers: [AuthController, SessionsController, PasswordController],
   providers: [
     AccessTokenService,
     AuthService,
     SessionService,
     SessionManagementService,
     LockoutService,
+    PasswordRecoveryService,
     AuthGuard,
   ],
   exports: [AuthGuard, AccessTokenService, SessionService],

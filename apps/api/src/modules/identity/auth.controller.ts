@@ -1,5 +1,7 @@
 import { Body, Controller, Header, HttpCode, Post, Req, Res } from '@nestjs/common';
 import {
+  ApiAcceptedResponse,
+  ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiNoContentResponse,
@@ -16,7 +18,14 @@ import { Meta, type RequestMeta } from '../../common/http/request-meta';
 import { AppConfig } from '../../config/app-config';
 import { StrictRateLimit } from '../../infrastructure/rate-limit/rate-limit.module';
 import { AuthService, type AuthTokens } from './auth.service';
-import { AccessTokenResponseDto, LoginDto, RegisterDto } from './identity.dto';
+import {
+  AccessTokenResponseDto,
+  ForgotPasswordDto,
+  LoginDto,
+  RegisterDto,
+  ResetPasswordDto,
+} from './identity.dto';
+import { PasswordRecoveryService } from './password-recovery.service';
 import { clearRefreshCookie, REFRESH_COOKIE, setRefreshCookie } from './refresh-cookie';
 import { SessionService } from './session.service';
 
@@ -28,6 +37,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly sessions: SessionService,
+    private readonly recovery: PasswordRecoveryService,
     private readonly config: AppConfig,
   ) {}
 
@@ -109,6 +119,41 @@ export class AuthController {
     if (typeof cookie === 'string' && cookie.length > 0) {
       await this.sessions.revokeByRefreshToken(cookie, meta);
     }
+    clearRefreshCookie(response, this.config);
+  }
+
+  @Post('forgot-password')
+  @HttpCode(202)
+  @ApiOperation({
+    summary: 'Request a password reset email',
+    description:
+      'Always answers 202 with the same empty body, whether or not the email belongs to an account, and does its work after responding, so neither the response nor its timing reveals which accounts exist. At most 3 emails per account per hour.',
+  })
+  @ApiAcceptedResponse({
+    description: 'If the account exists, an email with a 30-minute single-use link is on its way.',
+  })
+  forgotPassword(@Body() body: ForgotPasswordDto, @Meta() meta: RequestMeta): void {
+    this.recovery.requestReset(body.email, meta);
+  }
+
+  @Post('reset-password')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Set a new password with an emailed link',
+    description:
+      'The link works once. Signs out every device and does NOT sign the caller in: they must log in with the new password.',
+  })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({
+    description:
+      'invalid-reset-token: the link is unknown, used or expired (all indistinguishable).',
+  })
+  async resetPassword(
+    @Body() body: ResetPasswordDto,
+    @Meta() meta: RequestMeta,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await this.recovery.resetPassword(body, meta);
     clearRefreshCookie(response, this.config);
   }
 
