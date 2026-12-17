@@ -19,7 +19,7 @@
   "scripts": {
     "build": "prisma generate && tsc -p tsconfig.build.json",
     "generate": "prisma generate",
-    "lint": "eslint .",
+    "lint": "prisma generate && eslint .",
     "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
     "db:start": "node scripts/dev-db.mjs",
     "db:migrate": "prisma migrate dev",
