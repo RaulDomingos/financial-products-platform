@@ -32,6 +32,20 @@ describe('parseEnv', () => {
     );
   });
 
+  describe('rate limiting', () => {
+    it('defaults to a strict budget for credential endpoints', () => {
+      const env = parseEnv(valid);
+      expect(env.AUTH_RATE_LIMIT_PER_MINUTE).toBe(10);
+      expect(env.RATE_LIMIT_PER_MINUTE).toBe(300);
+    });
+
+    it('rejects a zero or negative limit', () => {
+      expect(() => parseEnv({ ...valid, AUTH_RATE_LIMIT_PER_MINUTE: '0' })).toThrow(
+        /AUTH_RATE_LIMIT_PER_MINUTE/,
+      );
+    });
+  });
+
   describe('mail configuration', () => {
     it('defaults to logging emails outside production', () => {
       expect(parseEnv(valid).MAIL_TRANSPORT).toBe('log');

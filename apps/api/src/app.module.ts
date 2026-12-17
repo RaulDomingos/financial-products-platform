@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ZodSerializerInterceptor, ZodValidationPipe } from 'nestjs-zod';
 import { CryptoModule } from './common/crypto/crypto.module';
 import { ClockModule } from './common/time/clock.module';
@@ -7,9 +7,14 @@ import { ProblemDetailsFilter } from './common/http/problem-details.filter';
 import { ConfigModule } from './config/config.module';
 import { DatabaseModule } from './infrastructure/database/database.module';
 import { LoggingModule } from './infrastructure/logging/logging.module';
+import { ClientThrottlerGuard } from './infrastructure/rate-limit/client-throttler.guard';
+import { RateLimitModule } from './infrastructure/rate-limit/rate-limit.module';
 import { MailModule } from './infrastructure/mail/mail.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { HealthModule } from './modules/health/health.module';
+import { AuthGuard } from './modules/identity/auth.guard';
+import { IdentityModule } from './modules/identity/identity.module';
+import { UsersModule } from './modules/users/users.module';
 
 @Module({
   imports: [
@@ -20,9 +25,15 @@ import { HealthModule } from './modules/health/health.module';
     CryptoModule,
     MailModule,
     AuditModule,
+    RateLimitModule,
+    IdentityModule,
+    UsersModule,
     HealthModule,
   ],
   providers: [
+    // Guard order matters: throttle first (cheap, no I/O), then authenticate.
+    { provide: APP_GUARD, useClass: ClientThrottlerGuard },
+    { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_PIPE, useClass: ZodValidationPipe },
     { provide: APP_INTERCEPTOR, useClass: ZodSerializerInterceptor },
     { provide: APP_FILTER, useClass: ProblemDetailsFilter },
