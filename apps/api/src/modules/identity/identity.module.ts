@@ -6,6 +6,7 @@ import { AccessTokenService, JWT_ALGORITHM, JWT_ISSUER } from './access-token.se
 import { AuthController } from './auth.controller';
 import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
+import { LockoutService } from './lockout.service';
 import { SessionManagementService } from './session-management.service';
 import { SessionsController } from './sessions.controller';
 import { SessionService } from './session.service';
@@ -22,7 +23,14 @@ import { SessionService } from './session.service';
     }),
   ],
   controllers: [AuthController, SessionsController],
-  providers: [AccessTokenService, AuthService, SessionService, SessionManagementService, AuthGuard],
+  providers: [
+    AccessTokenService,
+    AuthService,
+    SessionService,
+    SessionManagementService,
+    LockoutService,
+    AuthGuard,
+  ],
   exports: [AuthGuard, AccessTokenService, SessionService],
 })
 export class IdentityModule {}

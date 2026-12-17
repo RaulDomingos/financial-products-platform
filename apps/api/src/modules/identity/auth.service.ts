@@ -4,10 +4,10 @@ import { Prisma, PrismaClient, type User } from '@fpp/database';
 import { PasswordHasher } from '../../common/crypto/password-hasher';
 import { Problems } from '../../common/http/problem.exception';
 import type { RequestMeta } from '../../common/http/request-meta';
-import { addMilliseconds, Clock } from '../../common/time/clock';
+import { Clock } from '../../common/time/clock';
 import { AuditService } from '../audit/audit.service';
 import { AccessTokenService } from './access-token.service';
-import { lockoutDurationMs } from './lockout-policy';
+import { LockoutService } from './lockout.service';
 import { SessionService, type IssuedRefreshToken } from './session.service';
 import { createSlug } from './slug';
 
@@ -33,6 +33,7 @@ export class AuthService {
     private readonly accessTokens: AccessTokenService,
     private readonly audit: AuditService,
     private readonly clock: Clock,
+    private readonly lockout: LockoutService,
   ) {}
 
   /**
@@ -124,7 +125,7 @@ export class AuthService {
     }
 
     const now = this.clock.now();
-    if (user.lockedUntil && user.lockedUntil > now) {
+    if (this.lockout.isLocked(user, now)) {
       await this.hasher.burn(input.password);
       await this.recordFailure('account_locked', user, meta);
       throw invalidCredentials();
@@ -188,26 +189,7 @@ export class AuthService {
   }
 
   private async registerWrongPassword(user: User, now: Date, meta: RequestMeta): Promise<void> {
-    const { failedLoginAttempts } = await this.prisma.user.update({
-      where: { id: user.id },
-      data: { failedLoginAttempts: { increment: 1 } },
-      select: { failedLoginAttempts: true },
-    });
-
-    const lockMs = lockoutDurationMs(failedLoginAttempts);
-    if (lockMs > 0) {
-      await this.prisma.user.update({
-        where: { id: user.id },
-        data: { lockedUntil: addMilliseconds(now, lockMs) },
-      });
-      await this.audit.record({
-        action: 'identity.login.locked',
-        targetType: 'user',
-        targetId: user.id,
-        metadata: { failedAttempts: failedLoginAttempts, lockedForSeconds: lockMs / 1000 },
-        meta,
-      });
-    }
+    await this.lockout.registerFailure(user.id, now, meta);
     await this.recordFailure('wrong_password', user, meta);
   }
 
