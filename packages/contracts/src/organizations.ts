@@ -18,9 +18,26 @@ export type OrganizationStatus = z.infer<typeof organizationStatusSchema>;
 export const CURRENCIES = ['USD', 'EUR', 'GBP', 'CHF', 'BRL'] as const;
 export const currencySchema = z.enum(CURRENCIES);
 
+/** True when the runtime recognises the name as an IANA time zone (for example Europe/Lisbon or UTC). */
+export function isValidTimeZone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Reports and schedules are computed in the organization's time zone, so it must be a real one. */
+export const timezoneSchema = z
+  .string()
+  .min(1)
+  .max(64)
+  .refine(isValidTimeZone, 'Must be a valid IANA time zone, e.g. Europe/Lisbon');
+
 export const organizationSettingsSchema = z.object({
   baseCurrency: currencySchema,
-  timezone: z.string().min(1).max(64),
+  timezone: timezoneSchema,
 });
 export type OrganizationSettings = z.infer<typeof organizationSettingsSchema>;
 
