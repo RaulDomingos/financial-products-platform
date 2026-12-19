@@ -7,23 +7,23 @@ _Last updated: 2026-12-17_
 
 ## Milestone 1 checklist
 
-| #    | Criterion                   | Status                                                                                         |
-| ---- | --------------------------- | ---------------------------------------------------------------------------------------------- |
-| 1.1  | Monorepo tooling            | ✅ Done                                                                                        |
-| 1.2  | Architecture docs and ADRs  | ✅ Done                                                                                        |
-| 1.3  | Identity and tenancy schema | ✅ Done (PR #4)                                                                                |
-| 1.4  | Registration                | ✅ Done (PR #8)                                                                                |
-| 1.5  | Login and refresh rotation  | ✅ Done (PR #8)                                                                                |
-| 1.6  | Session management          | ✅ Done (PR #9)                                                                                |
-| 1.7  | Password recovery           | ✅ Done (this milestone, step 4)                                                               |
-| 1.8  | TOTP MFA                    | ✅ Done (enrollment, two-step login, recovery codes)                                           |
-| 1.9  | Invitations                 | ⏳ Pending (step 6)                                                                            |
-| 1.10 | RBAC                        | 🟡 Permission matrix and per-request role resolution done; endpoint permission guard in step 6 |
-| 1.11 | Tenant isolation tests      | ⏳ Pending (step 6)                                                                            |
-| 1.12 | Audit log                   | 🟡 Append-only table and transactional writer done; read endpoint in step 6                    |
-| 1.13 | OpenAPI docs                | 🟡 Served at /docs and covers every implemented endpoint                                       |
-| 1.14 | Web authentication flows    | ⏳ Pending (step 7)                                                                            |
-| 1.15 | CI pipeline                 | ✅ Done (PR #6)                                                                                |
+| #    | Criterion                   | Status                                                                            |
+| ---- | --------------------------- | --------------------------------------------------------------------------------- |
+| 1.1  | Monorepo tooling            | ✅ Done                                                                           |
+| 1.2  | Architecture docs and ADRs  | ✅ Done                                                                           |
+| 1.3  | Identity and tenancy schema | ✅ Done (PR #4)                                                                   |
+| 1.4  | Registration                | ✅ Done (PR #8)                                                                   |
+| 1.5  | Login and refresh rotation  | ✅ Done (PR #8)                                                                   |
+| 1.6  | Session management          | ✅ Done (PR #9)                                                                   |
+| 1.7  | Password recovery           | ✅ Done (this milestone, step 4)                                                  |
+| 1.8  | TOTP MFA                    | ✅ Done (enrollment, two-step login, recovery codes)                              |
+| 1.9  | Invitations                 | ⏳ Pending (step 6)                                                               |
+| 1.10 | RBAC                        | ✅ Done (deny-by-default policies, role by endpoint matrix)                       |
+| 1.11 | Tenant isolation tests      | ⏳ Pending (step 6)                                                               |
+| 1.12 | Audit log                   | ✅ Done (append-only table, transactional writer, per-organization read endpoint) |
+| 1.13 | OpenAPI docs                | 🟡 Served at /docs and covers every implemented endpoint                          |
+| 1.14 | Web authentication flows    | ⏳ Pending (step 7)                                                               |
+| 1.15 | CI pipeline                 | ✅ Done (PR #6)                                                                   |
 
 ## Outstanding issues and risks
 
@@ -41,3 +41,4 @@ _Last updated: 2026-12-17_
 - **2026-12-17**: session management: list devices, revoke one or all others, switch active organization (owner-scoped, 404 on foreign ids).
 - **2026-12-17**: password recovery: forgot/reset/change with single-use hashed links, enumeration-proof responses, full session revocation, shared lockout and security notices; background tasks for deferred work.
 - **2026-12-17**: multi-factor authentication: TOTP enrollment with recovery codes, two-step login with a challenge token, replay-proof codes, lockout shared with passwords.
+- **2026-12-19**: authorization and organizations: deny-by-default route policies with a route-coverage test, organization settings, member roles and removal, last-administrator protection, the per-organization audit log.

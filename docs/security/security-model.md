@@ -17,19 +17,21 @@
 
 See [authentication-flows.md](./authentication-flows.md) for the diagrams. Summary of controls and their tests:
 
-| Control                     | Behavior                                                                                                                                                                                                              |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Credential errors           | One identical `invalid-credentials` response for unknown email, wrong password, locked and disabled accounts; unknown emails and locked accounts still pay for a hash verification                                    |
-| Lockout                     | 5 failures lock the account 1 minute, doubling per extra failure up to 15 minutes; resets on success                                                                                                                  |
-| Access token                | 15 minutes, HS256, algorithm and issuer pinned; `alg: none`, foreign issuer and edited payloads are rejected                                                                                                          |
-| Refresh token               | Rotated on every use, claimed atomically; replay after 10 s revokes the session; never outlives the 30-day session                                                                                                    |
-| Per-request state           | Session, user, membership and organization are re-read on every request                                                                                                                                               |
-| Rate limiting               | Strict per-client budget shared by all credential routes; `Retry-After` on 429                                                                                                                                        |
-| Session ownership           | Session and organization lookups combine the id with the caller; foreign and missing resources are indistinguishable (404)                                                                                            |
-| Multi-factor authentication | TOTP with pending-then-confirmed enrollment, password (and code) required to change it, replay-proof codes, shared lockout, single-use hashed recovery codes, challenge token with its own audience and key (ADR-008) |
-| Password recovery           | Same 202 for any email with all work deferred, 3 emails per account per hour, 30-minute single-use hashed tokens, identical failure for every invalid link, every session revoked on reset                            |
-| Password change             | Current password required and counted toward the login lockout; other sessions revoked; owner notified by email                                                                                                       |
-| Cookie                      | `HttpOnly`, `SameSite=Strict`, `Secure` (configurable), `Path=/v1/auth`                                                                                                                                               |
+| Control                       | Behavior                                                                                                                                                                                                              |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Credential errors             | One identical `invalid-credentials` response for unknown email, wrong password, locked and disabled accounts; unknown emails and locked accounts still pay for a hash verification                                    |
+| Lockout                       | 5 failures lock the account 1 minute, doubling per extra failure up to 15 minutes; resets on success                                                                                                                  |
+| Access token                  | 15 minutes, HS256, algorithm and issuer pinned; `alg: none`, foreign issuer and edited payloads are rejected                                                                                                          |
+| Refresh token                 | Rotated on every use, claimed atomically; replay after 10 s revokes the session; never outlives the 30-day session                                                                                                    |
+| Per-request state             | Session, user, membership and organization are re-read on every request                                                                                                                                               |
+| Rate limiting                 | Strict per-client budget shared by all credential routes; `Retry-After` on 429                                                                                                                                        |
+| Session ownership             | Session and organization lookups combine the id with the caller; foreign and missing resources are indistinguishable (404)                                                                                            |
+| Multi-factor authentication   | TOTP with pending-then-confirmed enrollment, password (and code) required to change it, replay-proof codes, shared lockout, single-use hashed recovery codes, challenge token with its own audience and key (ADR-008) |
+| Forgotten authorization       | Deny-by-default guard plus a route-coverage test (ADR-009)                                                                                                                                                            |
+| Losing the last administrator | Refused, with a row lock that makes concurrent demotions safe                                                                                                                                                         |
+| Password recovery             | Same 202 for any email with all work deferred, 3 emails per account per hour, 30-minute single-use hashed tokens, identical failure for every invalid link, every session revoked on reset                            |
+| Password change               | Current password required and counted toward the login lockout; other sessions revoked; owner notified by email                                                                                                       |
+| Cookie                        | `HttpOnly`, `SameSite=Strict`, `Secure` (configurable), `Path=/v1/auth`                                                                                                                                               |
 
 ## Cryptographic primitives
 
@@ -68,6 +70,22 @@ Permissions are defined in `packages/contracts` and enforced by the API.
 | `reports:generate`                             |    ✅     |     ✅      |   ✅    |      ✅       |           |
 
 **Platform Administrator** is a user-level flag, not an organization role. It grants access to `/v1/admin/*` only and gives no implicit access to tenant data.
+
+### How permissions are enforced
+
+[ADR-009](../adr/009-authorization-model.md): every route declares a policy (`@RequirePermission`, `@AnyAuthenticated` or `@PlatformAdminOnly`) or is public. A global guard **denies and logs** any route that declares none, and a test enumerates all registered routes so a forgotten annotation fails the build.
+
+| Endpoint                                      | Permission                            |
+| --------------------------------------------- | ------------------------------------- |
+| `GET /v1/organization`                        | `organization:read`                   |
+| `PATCH /v1/organization`                      | `organization:update`                 |
+| `GET /v1/organization/members`                | `members:read`                        |
+| `PATCH /v1/organization/members/:userId/role` | `members:manage`                      |
+| `DELETE /v1/organization/members/:userId`     | `members:manage`                      |
+| `GET /v1/organization/audit-logs`             | `audit:read`                          |
+| `/v1/me`, `/v1/auth/sessions`, password, MFA  | any signed-in user (own account only) |
+
+Tenant scope is a separate rule from permission: the organization comes from the authenticated context, no endpoint accepts one, and lookups combine the id with it, so a member of another organization and a member that does not exist are the same 404. An organization always keeps at least one administrator; the check locks the administrator rows, so two administrators demoting each other at the same instant cannot both succeed.
 
 ## Secrets
 

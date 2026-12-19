@@ -8,6 +8,8 @@
 - **IDs** are UUIDv7 strings.
 - **Tenant scope** comes from the authenticated session's active organization, never from the URL or body (ADR-005). Platform-wide endpoints live under `/v1/admin/*`.
 
+- **Authorization** is declared per route (ADR-009). A caller whose role in the active organization lacks the permission gets `403 forbidden`; one with no active organization gets `403 no-active-organization`. Resources outside the tenant are `404`, never `403`.
+
 ## Status codes
 
 | Code            | Use                                                                               |
