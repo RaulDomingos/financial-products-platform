@@ -133,6 +133,19 @@ export const adminOrganizationSchema = organizationSchema.extend({
 });
 export type AdminOrganization = z.infer<typeof adminOrganizationSchema>;
 
+export const adminOrganizationsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  cursor: idSchema.optional(),
+  status: organizationStatusSchema.optional(),
+});
+export type AdminOrganizationsQuery = z.infer<typeof adminOrganizationsQuerySchema>;
+
+export const adminOrganizationsPageSchema = z.object({
+  data: z.array(adminOrganizationSchema),
+  nextCursor: idSchema.nullable(),
+});
+export type AdminOrganizationsPage = z.infer<typeof adminOrganizationsPageSchema>;
+
 export const updateOrganizationStatusRequestSchema = z.object({
   status: organizationStatusSchema,
 });
