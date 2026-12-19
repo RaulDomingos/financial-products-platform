@@ -43,6 +43,10 @@ export const envSchema = z
     RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(300),
     /** Requests per minute per client IP on credential endpoints (register, login, refresh...). */
     AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(10),
+    /** How long an emailed invitation stays valid. */
+    INVITATION_TTL_DAYS: z.coerce.number().int().min(1).max(30).default(7),
+    /** Invitations one organization may issue per hour (re-sends count), so the endpoint cannot be used to flood third parties. */
+    INVITATION_RATE_LIMIT_PER_HOUR: z.coerce.number().int().min(1).max(1000).default(20),
   })
   .superRefine((env, ctx) => {
     if (env.MAIL_TRANSPORT === 'smtp' && !env.SMTP_URL) {

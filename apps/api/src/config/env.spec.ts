@@ -46,6 +46,24 @@ describe('parseEnv', () => {
     });
   });
 
+  describe('invitations', () => {
+    it('defaults to seven days and twenty invitations per organization per hour', () => {
+      const env = parseEnv(valid);
+      expect(env.INVITATION_TTL_DAYS).toBe(7);
+      expect(env.INVITATION_RATE_LIMIT_PER_HOUR).toBe(20);
+    });
+
+    it('bounds both settings', () => {
+      expect(() => parseEnv({ ...valid, INVITATION_TTL_DAYS: '0' })).toThrow(/INVITATION_TTL_DAYS/);
+      expect(() => parseEnv({ ...valid, INVITATION_TTL_DAYS: '31' })).toThrow(
+        /INVITATION_TTL_DAYS/,
+      );
+      expect(() => parseEnv({ ...valid, INVITATION_RATE_LIMIT_PER_HOUR: '0' })).toThrow(
+        /INVITATION_RATE_LIMIT_PER_HOUR/,
+      );
+    });
+  });
+
   describe('mail configuration', () => {
     it('defaults to logging emails outside production', () => {
       expect(parseEnv(valid).MAIL_TRANSPORT).toBe('log');
