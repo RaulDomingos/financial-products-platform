@@ -87,8 +87,19 @@ Permissions are defined in `packages/contracts` and enforced by the API.
 | `POST`, `GET /v1/organization/invitations`, `DELETE /v1/organization/invitations/:id` | `members:manage`                                       |
 | `GET /v1/invitations/preview`, `POST /v1/invitations/accept`                          | public (holder of the emailed link), strict rate limit |
 | `/v1/me`, `/v1/auth/sessions`, password, MFA                                          | any signed-in user (own account only)                  |
+| `/v1/admin/*` (list organizations, suspend or reactivate one, reset a user's MFA)     | platform administrator flag (ADR-010), no tenant data  |
 
 Tenant scope is a separate rule from permission: the organization comes from the authenticated context, no endpoint accepts one, and lookups combine the id with it, so a member of another organization and a member that does not exist are the same 404. An organization always keeps at least one administrator; the check locks the administrator rows, so two administrators demoting each other at the same instant cannot both succeed.
+
+### Platform administration
+
+[ADR-010](../adr/010-platform-administration.md) fixes what the operator can do: list organizations (record and member count only), suspend or reactivate one, and reset a user's MFA. There is no impersonation and no access to members, products or tenant audit logs.
+
+The MFA reset is the sensitive action, because recovering an account without its second factor is also what a social-engineering attacker asks for. It requires a written reason (10 to 500 characters) that is stored in the audit log, revokes **every** session of the user, emails the user, and cannot target the operator's own account. The operator flag is read from the database on every request, so removing it takes effect on the next call.
+
+### Tenant isolation is tested from the route list
+
+`test/tenant-isolation.e2e-spec.ts` enumerates the registered routes and requires an isolation case for every route with a tenant permission. Routes without an id are attacked with the victim's organization id in the query, body and headers; routes with an id must answer the victim's real id exactly like an unknown one. After each attack a snapshot of the victim must be unchanged. A new tenant route without a case fails the build, so later modules join the suite by construction.
 
 ## Secrets
 
