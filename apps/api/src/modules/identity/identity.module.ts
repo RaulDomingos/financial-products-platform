@@ -48,6 +48,6 @@ import { SessionService } from './session.service';
     PasswordRecoveryService,
     AuthGuard,
   ],
-  exports: [AuthGuard, AccessTokenService, SessionService],
+  exports: [AuthGuard, AccessTokenService, SessionService, LockoutService],
 })
 export class IdentityModule {}

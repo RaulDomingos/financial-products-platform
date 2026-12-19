@@ -55,6 +55,11 @@ describe('authorization coverage (ADR-009)', () => {
     'PATCH /v1/organization/members/:userId/role',
     'DELETE /v1/organization/members/:userId',
     'GET /v1/organization/audit-logs',
+    'POST /v1/organization/invitations',
+    'GET /v1/organization/invitations',
+    'DELETE /v1/organization/invitations/:id',
+    'GET /v1/invitations/preview',
+    'POST /v1/invitations/accept',
   ];
 
   it('finds the application routes, so the checks below are not vacuous', () => {
@@ -74,7 +79,7 @@ describe('authorization coverage (ADR-009)', () => {
     const publicRoutes = routes.filter((route) => route.isPublic).map((route) => route.signature);
     for (const signature of publicRoutes) {
       expect(signature, signature).toMatch(
-        /^(POST \/v1\/auth\/(register|login|refresh|logout|forgot-password|reset-password)|POST \/v1\/auth\/mfa\/(verify|recovery)|GET \/health\/(live|ready))$/,
+        /^(POST \/v1\/auth\/(register|login|refresh|logout|forgot-password|reset-password)|POST \/v1\/auth\/mfa\/(verify|recovery)|GET \/v1\/invitations\/preview|POST \/v1\/invitations\/accept|GET \/health\/(live|ready))$/,
       );
     }
     expect(publicRoutes.length).toBeGreaterThanOrEqual(10);

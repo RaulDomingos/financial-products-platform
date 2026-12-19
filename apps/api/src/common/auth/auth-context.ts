@@ -23,6 +23,16 @@ export interface AuthContext {
   organization: ActiveOrganization | null;
 }
 
+/**
+ * The organization a tenant-scoped operation runs against. The permissions guard
+ * already refuses callers without one, so this is a type-narrowing backstop:
+ * if a route ever forgot its policy, the service still fails closed.
+ */
+export function requireOrganization(auth: AuthContext): ActiveOrganization {
+  if (!auth.organization) throw Problems.forbidden();
+  return auth.organization;
+}
+
 export type AuthenticatedRequest = Request & { auth?: AuthContext };
 
 /** Injects the authenticated context into a controller method. */

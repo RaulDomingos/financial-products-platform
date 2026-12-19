@@ -96,3 +96,15 @@ export function resetTokenFrom(mail: MailMessage | undefined): string {
 export const authedHeader = (account: { accessToken: string }): { Authorization: string } => ({
   Authorization: bearer(account.accessToken),
 });
+
+export const invitationEmailsTo = (t: TestApp, email: string): MailMessage[] =>
+  outbox(t)
+    .to(email)
+    .filter((mail) => mail.subject.includes('invited you to'));
+
+/** The token query parameter of the first link in an email. */
+export function tokenFromLink(mail: MailMessage | undefined): string {
+  const token = /token=([A-Za-z0-9_-]+)/.exec(mail?.text ?? '')?.[1];
+  if (!token) throw new Error('No token link in the email');
+  return token;
+}

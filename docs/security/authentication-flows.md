@@ -182,6 +182,40 @@ sequenceDiagram
 | Recovery codes                                        | Ten single-use, 60-bit codes shown once, stored as SHA-256 hashes, claimed atomically, replaced as a set                                                  |
 | Password reset keeps MFA                              | A mailbox is not the second factor, so the next login still needs it                                                                                      |
 
+## Organization invitations
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant A as Administrator (members:manage)
+  participant API as API
+  participant BG as Background tasks
+  participant I as Invitee
+
+  A->>API: POST /organization/invitations {email, role}
+  API->>API: hourly cap, not already a member
+  API->>API: supersede a pending invitation to the same address
+  API-->>A: 201 (the link is never returned)
+  API->>BG: email the link (single use, 7 days)
+  BG-->>I: email
+
+  I->>API: GET /invitations/preview?token=...
+  API-->>I: organization, email, role, accountExists
+  I->>API: POST /invitations/accept {token, displayName?, password}
+  Note over API: claim the invitation FIRST (atomic), then create the account and membership
+  API-->>I: 204, no session. Sign in normally afterwards.
+```
+
+| Property                                 | How                                                                                                                                                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The role cannot be raised by the invitee | It is fixed when an administrator creates the invitation; the accept request carries no role or email                                                                                                   |
+| Single use under concurrency             | The invitation is claimed with a conditional `UPDATE` **before** anything is created, so of two simultaneous acceptances the second waits, finds it consumed and stops without creating a stray account |
+| Opaque failures                          | Unknown, used, revoked, expired and suspended-organization links all answer the same `404 invalid-invitation`, in preview and in accept                                                                 |
+| Existing accounts prove it is them       | They must confirm the password; wrong attempts count toward the login lockout, so a link cannot be used to guess passwords                                                                              |
+| A link is not a second factor            | Accepting signs nobody in. An account with MFA still faces it at the next login                                                                                                                         |
+| No mail flooding                         | At most `INVITATION_RATE_LIMIT_PER_HOUR` per organization (default 20, re-sends count) and a strict per-client limit on the public endpoints                                                            |
+| Delivery cannot fail the request         | The email is sent from background tasks; an outage does not break creating an invitation                                                                                                                |
+
 ## Rate limits
 
 | Budget                       | Default | Applies to                                          |
