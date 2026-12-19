@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Server } from 'node:http';
-import type { INestApplication } from '@nestjs/common';
+import type { INestApplication, Type } from '@nestjs/common';
 import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import { PrismaClient } from '@fpp/database';
 import { Client } from 'pg';
@@ -22,6 +22,8 @@ export interface TestApp {
 
 export interface TestAppOptions {
   env?: Record<string, string>;
+  /** Extra modules, for test-only controllers that probe framework behaviour. */
+  imports?: Type<unknown>[];
   override?: (builder: TestingModuleBuilder) => TestingModuleBuilder;
 }
 
@@ -51,7 +53,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     parseEnv({ ...TEST_ENV, DATABASE_URL: withDatabase(adminUrl, database), ...options.env }),
   );
 
-  let builder = Test.createTestingModule({ imports: [AppModule] })
+  let builder = Test.createTestingModule({ imports: [AppModule, ...(options.imports ?? [])] })
     .overrideProvider(AppConfig)
     .useValue(config);
   if (options.override) builder = options.override(builder);
