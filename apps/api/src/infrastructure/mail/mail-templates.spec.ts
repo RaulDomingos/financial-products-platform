@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   escapeHtml,
   invitationEmail,
+  mfaResetByAdminEmail,
   passwordChangedEmail,
   passwordResetEmail,
 } from './mail-templates';
@@ -87,5 +88,30 @@ describe('passwordChangedEmail', () => {
   it('never contains a password or a token', () => {
     const mail = passwordChangedEmail({ ...base, cause: 'reset' });
     expect(mail.text + mail.html).not.toMatch(/token=|password=/i);
+  });
+});
+
+describe('mfaResetByAdminEmail', () => {
+  const base = {
+    to: 'user@atlasridge.example',
+    secureAccountLink: 'http://localhost:3000/forgot-password',
+    resetAt: new Date('2026-12-19T10:30:00.000Z'),
+  };
+
+  it('says what changed, when, what to do next and what to do if it was not requested', () => {
+    const mail = mfaResetByAdminEmail(base);
+    expect(mail.subject).toBe('Two-step verification was reset on your account');
+    expect(mail.text).toContain('platform administrator');
+    expect(mail.text).toContain('signed out every device');
+    expect(mail.text).toContain('2026-12-19T10:30:00.000Z');
+    expect(mail.text).toContain('set up two-step verification again');
+    expect(mail.text).toContain('If you did not ask for help');
+    expect(mail.text).toContain(base.secureAccountLink);
+    expect(mail.html).toContain(`href="${base.secureAccountLink}"`);
+  });
+
+  it('never carries a token, a secret or the operator reason', () => {
+    const mail = mfaResetByAdminEmail(base);
+    expect(mail.text + mail.html).not.toMatch(/token=|secret|reason/i);
   });
 });

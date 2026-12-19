@@ -129,3 +129,47 @@ export function passwordChangedEmail(input: PasswordChangedEmailInput): MailMess
   );
   return { to: input.to, subject, text, html };
 }
+
+export interface MfaResetByAdminEmailInput {
+  to: string;
+  resetAt: Date;
+  /** Where to go if the user did not ask for this. */
+  secureAccountLink: string;
+}
+
+/**
+ * Notice sent when a platform administrator resets someone's two-step
+ * verification (ADR-010). The user is the best detector of an abusive reset,
+ * so it says what changed, when, and what to do if they never asked for help.
+ *
+ * The operator's written reason is deliberately NOT included: it lives in the
+ * audit log and may hold notes about how the person was verified.
+ */
+export function mfaResetByAdminEmail(input: MfaResetByAdminEmailInput): MailMessage {
+  const when = input.resetAt.toISOString();
+  const what =
+    'A platform administrator reset the two-step verification on your account and signed out every device.';
+  const next =
+    'Sign in with your password, then set up two-step verification again in your security settings.';
+  const subject = 'Two-step verification was reset on your account';
+  const text = [
+    what,
+    '',
+    `When: ${when}`,
+    '',
+    next,
+    '',
+    `If you did not ask for help with your account, change your password right away: ${input.secureAccountLink}`,
+    '',
+    DISCLAIMER,
+  ].join('\n');
+  const html = layout(
+    subject,
+    `<p>${escapeHtml(what)}</p>
+    <p>When: ${escapeHtml(when)}</p>
+    <p>${escapeHtml(next)}</p>
+    <p>If you did not ask for help with your account, change your password right away.</p>`,
+    { label: 'Secure my account', url: input.secureAccountLink },
+  );
+  return { to: input.to, subject, text, html };
+}
