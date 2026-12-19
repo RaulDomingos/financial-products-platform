@@ -92,3 +92,7 @@ export function resetTokenFrom(mail: MailMessage | undefined): string {
   if (!token) throw new Error('No reset token in the email');
   return token;
 }
+
+export const authedHeader = (account: { accessToken: string }): { Authorization: string } => ({
+  Authorization: bearer(account.accessToken),
+});
