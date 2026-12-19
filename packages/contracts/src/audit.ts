@@ -22,6 +22,7 @@ export const AUDIT_ACTIONS = [
   'identity.mfa.disabled',
   'identity.mfa.recovery_code_used',
   'identity.mfa.recovery_codes_regenerated',
+  'identity.mfa.reset_by_admin',
   'identity.reauth.failed',
   'organizations.organization.created',
   'organizations.organization.updated',
