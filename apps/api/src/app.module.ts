@@ -14,6 +14,7 @@ import { RateLimitModule } from './infrastructure/rate-limit/rate-limit.module';
 import { MailModule } from './infrastructure/mail/mail.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { HealthModule } from './modules/health/health.module';
+import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { AuthGuard } from './modules/identity/auth.guard';
 import { IdentityModule } from './modules/identity/identity.module';
 import { UsersModule } from './modules/users/users.module';
@@ -31,6 +32,7 @@ import { UsersModule } from './modules/users/users.module';
     RateLimitModule,
     IdentityModule,
     UsersModule,
+    OrganizationsModule,
     HealthModule,
   ],
   providers: [
