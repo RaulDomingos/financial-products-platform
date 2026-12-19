@@ -17,7 +17,7 @@ _Last updated: 2026-12-17_
 | 1.6  | Session management          | ✅ Done (PR #9)                                                                   |
 | 1.7  | Password recovery           | ✅ Done (this milestone, step 4)                                                  |
 | 1.8  | TOTP MFA                    | ✅ Done (enrollment, two-step login, recovery codes)                              |
-| 1.9  | Invitations                 | ⏳ Pending (step 6)                                                               |
+| 1.9  | Invitations                 | ✅ Done (create, list, revoke, preview, accept)                                   |
 | 1.10 | RBAC                        | ✅ Done (deny-by-default policies, role by endpoint matrix)                       |
 | 1.11 | Tenant isolation tests      | ⏳ Pending (step 6)                                                               |
 | 1.12 | Audit log                   | ✅ Done (append-only table, transactional writer, per-organization read endpoint) |
@@ -42,3 +42,4 @@ _Last updated: 2026-12-17_
 - **2026-12-17**: password recovery: forgot/reset/change with single-use hashed links, enumeration-proof responses, full session revocation, shared lockout and security notices; background tasks for deferred work.
 - **2026-12-17**: multi-factor authentication: TOTP enrollment with recovery codes, two-step login with a challenge token, replay-proof codes, lockout shared with passwords.
 - **2026-12-19**: authorization and organizations: deny-by-default route policies with a route-coverage test, organization settings, member roles and removal, last-administrator protection, the per-organization audit log.
+- **2026-12-19**: invitations: emailed single-use links with a role fixed by the inviter, atomic acceptance for new and existing accounts, hourly cap, opaque failures.
