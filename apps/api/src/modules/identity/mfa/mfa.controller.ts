@@ -1,4 +1,5 @@
 import { Body, Controller, Header, HttpCode, Post } from '@nestjs/common';
+import { AnyAuthenticated } from '../../../common/auth/route-policy';
 import {
   ApiBearerAuth,
   ApiConflictResponse,
@@ -26,6 +27,7 @@ import { MfaService } from './mfa.service';
 @ApiBearerAuth()
 @Controller('auth/mfa')
 @StrictRateLimit()
+@AnyAuthenticated()
 export class MfaController {
   constructor(private readonly mfa: MfaService) {}
 

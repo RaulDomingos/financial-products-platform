@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, Header, HttpCode, Param, Post, Res } from '@nestjs/common';
+import { AnyAuthenticated } from '../../common/auth/route-policy';
 import {
   ApiBearerAuth,
   ApiNoContentResponse,
@@ -19,6 +20,7 @@ import { SessionManagementService } from './session-management.service';
 @ApiTags('auth')
 @ApiBearerAuth()
 @Controller('auth')
+@AnyAuthenticated()
 export class SessionsController {
   constructor(
     private readonly management: SessionManagementService,

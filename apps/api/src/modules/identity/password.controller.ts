@@ -1,4 +1,5 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { AnyAuthenticated } from '../../common/auth/route-policy';
 import {
   ApiBearerAuth,
   ApiNoContentResponse,
@@ -15,6 +16,7 @@ import { PasswordRecoveryService } from './password-recovery.service';
 @ApiTags('auth')
 @ApiBearerAuth()
 @Controller('auth')
+@AnyAuthenticated()
 export class PasswordController {
   constructor(private readonly recovery: PasswordRecoveryService) {}
 
