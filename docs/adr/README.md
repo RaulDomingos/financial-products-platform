@@ -15,6 +15,7 @@ Records are immutable once accepted: a changed decision gets a new ADR that supe
 | 007 | [Zod schemas as the single source of API contracts](./007-contracts-and-validation.md)           | Accepted |
 | 008 | [Multi-factor authentication with TOTP and recovery codes](./008-multi-factor-authentication.md) | Accepted |
 | 009 | [Deny-by-default authorization with declared route policies](./009-authorization-model.md)       | Accepted |
+| 010 | [Platform administration boundaries](./010-platform-administration.md)                           | Accepted |
 
 ## Template
 
