@@ -7,7 +7,7 @@ import {
   organizationSettingsSchema,
 } from '@fpp/contracts';
 import { Prisma, PrismaClient } from '@fpp/database';
-import type { AuthContext } from '../../common/auth/auth-context';
+import { type AuthContext, requireOrganization } from '../../common/auth/auth-context';
 import { Problems } from '../../common/http/problem.exception';
 import type { RequestMeta } from '../../common/http/request-meta';
 import { AuditService } from '../audit/audit.service';
@@ -17,12 +17,6 @@ const lastAdmin = () =>
     'last-administrator',
     'An organization must keep at least one administrator. Promote someone else first.',
   );
-
-/** The organization the caller is acting on. Controllers only reach here after the permission guard. */
-function tenantOf(auth: AuthContext): NonNullable<AuthContext['organization']> {
-  if (!auth.organization) throw Problems.forbidden();
-  return auth.organization;
-}
 
 /**
  * Organization settings and membership for the CALLER'S active organization.
@@ -38,7 +32,7 @@ export class OrganizationsService {
   ) {}
 
   async getCurrent(auth: AuthContext): Promise<Organization> {
-    const { id } = tenantOf(auth);
+    const { id } = requireOrganization(auth);
     const organization = await this.prisma.organization.findUniqueOrThrow({ where: { id } });
     return toOrganization(organization);
   }
@@ -48,7 +42,7 @@ export class OrganizationsService {
     input: UpdateOrganizationRequest,
     meta: RequestMeta,
   ): Promise<Organization> {
-    const { id } = tenantOf(auth);
+    const { id } = requireOrganization(auth);
 
     return this.prisma.$transaction(async (tx) => {
       const current = await tx.organization.findUniqueOrThrow({ where: { id } });
@@ -90,7 +84,7 @@ export class OrganizationsService {
   }
 
   async listMembers(auth: AuthContext): Promise<Member[]> {
-    const { id } = tenantOf(auth);
+    const { id } = requireOrganization(auth);
     const memberships = await this.prisma.membership.findMany({
       where: { organizationId: id },
       include: { user: true },
@@ -105,7 +99,7 @@ export class OrganizationsService {
     role: OrganizationRole,
     meta: RequestMeta,
   ): Promise<Member> {
-    const { id: organizationId } = tenantOf(auth);
+    const { id: organizationId } = requireOrganization(auth);
 
     return this.prisma.$transaction(async (tx) => {
       await this.lockAdministrators(tx, organizationId);
@@ -145,7 +139,7 @@ export class OrganizationsService {
   }
 
   async removeMember(auth: AuthContext, userId: string, meta: RequestMeta): Promise<void> {
-    const { id: organizationId } = tenantOf(auth);
+    const { id: organizationId } = requireOrganization(auth);
 
     await this.prisma.$transaction(async (tx) => {
       await this.lockAdministrators(tx, organizationId);

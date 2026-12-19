@@ -2,9 +2,8 @@ import { Controller, Get, Header, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { auditLogPageSchema, auditLogQuerySchema } from '@fpp/contracts';
 import { createZodDto, ZodSerializerDto } from 'nestjs-zod';
-import { Auth, type AuthContext } from '../../common/auth/auth-context';
+import { Auth, type AuthContext, requireOrganization } from '../../common/auth/auth-context';
 import { RequirePermission } from '../../common/auth/route-policy';
-import { Problems } from '../../common/http/problem.exception';
 import { AuditQueryService } from './audit-query.service';
 
 class AuditLogQueryDto extends createZodDto(auditLogQuerySchema) {}
@@ -27,7 +26,6 @@ export class AuditController {
   })
   @ApiOkResponse({ type: AuditLogPageDto })
   list(@Auth() auth: AuthContext, @Query() query: AuditLogQueryDto) {
-    if (!auth.organization) throw Problems.forbidden();
-    return this.query.list(auth.organization.id, query);
+    return this.query.list(requireOrganization(auth).id, query);
   }
 }
