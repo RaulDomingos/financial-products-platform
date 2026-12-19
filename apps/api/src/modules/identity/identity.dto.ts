@@ -4,6 +4,7 @@ import {
   forgotPasswordRequestSchema,
   idSchema,
   loginRequestSchema,
+  meResponseSchema,
   mfaChallengeResponseSchema,
   mfaCodeRequestSchema,
   mfaReauthRequestSchema,
@@ -25,6 +26,8 @@ export class LoginDto extends createZodDto(loginRequestSchema) {}
 export class AccessTokenResponseDto extends createZodDto(accessTokenResponseSchema) {}
 export class SessionSummaryDto extends createZodDto(sessionSummarySchema) {}
 export class SwitchOrganizationDto extends createZodDto(switchOrganizationRequestSchema) {}
+/** The refreshed /me payload that switching organization returns. */
+export class SwitchOrganizationResponseDto extends createZodDto(meResponseSchema) {}
 export class SessionParamsDto extends createZodDto(z.object({ id: idSchema })) {}
 export class ForgotPasswordDto extends createZodDto(forgotPasswordRequestSchema) {}
 export class ResetPasswordDto extends createZodDto(resetPasswordRequestSchema) {}

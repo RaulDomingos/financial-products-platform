@@ -13,7 +13,12 @@ import { Auth, type AuthContext } from '../../common/auth/auth-context';
 import { Meta, type RequestMeta } from '../../common/http/request-meta';
 import { AppConfig } from '../../config/app-config';
 import { UsersService } from '../users/users.service';
-import { SessionParamsDto, SessionSummaryDto, SwitchOrganizationDto } from './identity.dto';
+import {
+  SessionParamsDto,
+  SessionSummaryDto,
+  SwitchOrganizationDto,
+  SwitchOrganizationResponseDto,
+} from './identity.dto';
 import { clearRefreshCookie } from './refresh-cookie';
 import { SessionManagementService } from './session-management.service';
 
@@ -75,6 +80,7 @@ export class SessionsController {
     description:
       'Only organizations you belong to. The access token stays valid and your other devices are unaffected. Returns the refreshed /me payload.',
   })
+  @ApiOkResponse({ type: SwitchOrganizationResponseDto })
   @ApiNotFoundResponse({
     description: 'You are not a member of an active organization with this id.',
   })
