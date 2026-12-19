@@ -143,6 +143,19 @@ export type MfaRecoveryLoginRequest = z.infer<typeof mfaRecoveryLoginRequestSche
 
 export const RECOVERY_CODE_COUNT = 10;
 
+/**
+ * A platform administrator resetting someone else's MFA must say why (ADR-010).
+ * The reason is stored in the audit log and read by the user's organization
+ * administrators and by whoever reviews the action later, so it has a floor
+ * that rules out "x" and a ceiling that keeps the log row small.
+ */
+export const mfaResetReasonSchema = z.string().trim().min(10).max(500);
+
+export const adminResetMfaRequestSchema = z.object({
+  reason: mfaResetReasonSchema,
+});
+export type AdminResetMfaRequest = z.infer<typeof adminResetMfaRequestSchema>;
+
 /** Shown exactly once, when MFA is enabled or the codes are regenerated. */
 export const recoveryCodesResponseSchema = z.object({
   recoveryCodes: z.array(z.string()).length(RECOVERY_CODE_COUNT),

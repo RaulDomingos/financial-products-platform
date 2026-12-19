@@ -21,6 +21,10 @@ describe('audit action catalog', () => {
       ]),
     );
   });
+
+  it('records platform-administrator actions on accounts', () => {
+    expect(AUDIT_ACTIONS).toContain('identity.mfa.reset_by_admin');
+  });
 });
 
 describe('auditLogQuerySchema', () => {

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  adminOrganizationsQuerySchema,
   isValidTimeZone,
   organizationSettingsSchema,
   updateOrganizationRequestSchema,
+  updateOrganizationStatusRequestSchema,
 } from './organizations';
 
 describe('time zones', () => {
@@ -66,5 +68,30 @@ describe('updateOrganizationRequestSchema', () => {
       id: '0193f0a1-0000-7000-8000-000000000000',
     });
     expect(parsed).toEqual({ name: 'Renamed Bank' });
+  });
+});
+
+describe('platform administration contracts', () => {
+  it('lists organizations with a bounded page and an optional status filter', () => {
+    expect(adminOrganizationsQuerySchema.parse({}).limit).toBe(25);
+    expect(adminOrganizationsQuerySchema.parse({ limit: '100' }).limit).toBe(100);
+    expect(adminOrganizationsQuerySchema.safeParse({ limit: '101' }).success).toBe(false);
+    expect(adminOrganizationsQuerySchema.safeParse({ limit: '0' }).success).toBe(false);
+    expect(adminOrganizationsQuerySchema.safeParse({ status: 'ACTIVE' }).success).toBe(true);
+    expect(adminOrganizationsQuerySchema.safeParse({ status: 'DELETED' }).success).toBe(false);
+    expect(adminOrganizationsQuerySchema.safeParse({ cursor: 'not-a-uuid' }).success).toBe(false);
+  });
+
+  it('only accepts the two lifecycle statuses', () => {
+    expect(updateOrganizationStatusRequestSchema.safeParse({ status: 'SUSPENDED' }).success).toBe(
+      true,
+    );
+    expect(updateOrganizationStatusRequestSchema.safeParse({ status: 'ACTIVE' }).success).toBe(
+      true,
+    );
+    expect(updateOrganizationStatusRequestSchema.safeParse({ status: 'PENDING' }).success).toBe(
+      false,
+    );
+    expect(updateOrganizationStatusRequestSchema.safeParse({}).success).toBe(false);
   });
 });

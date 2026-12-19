@@ -182,6 +182,29 @@ sequenceDiagram
 | Recovery codes                                        | Ten single-use, 60-bit codes shown once, stored as SHA-256 hashes, claimed atomically, replaced as a set                                                  |
 | Password reset keeps MFA                              | A mailbox is not the second factor, so the next login still needs it                                                                                      |
 
+### Reset by a platform administrator (lost device and codes)
+
+A user who lost both the authenticator and the recovery codes is recovered by a platform administrator (ADR-010), through `POST /v1/admin/users/:id/mfa/reset`:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant O as Platform administrator
+  participant A as API
+  participant DB as PostgreSQL
+  participant U as User
+
+  O->>A: POST /admin/users/:id/mfa/reset {reason}
+  A->>A: refuse own account, require reason (10 to 500 characters)
+  A->>DB: one transaction: clear secret, pending secret and replay step
+  A->>DB: delete recovery codes, revoke every session (mfa_reset_by_admin)
+  A->>DB: audit identity.mfa.reset_by_admin with the reason
+  A-->>O: 204
+  A--)U: email: what happened, when, how to secure the account
+```
+
+The reset is a conditional update, so simultaneous resets produce one winner, and a user without MFA gets 409. A sign-in that was halfway through its second step stops working, since the challenge is only honored while MFA is enabled. The user then signs in with the password and may enroll again. The operator's reason is **not** in the email: it stays in the audit log.
+
 ## Organization invitations
 
 ```mermaid
@@ -227,7 +250,8 @@ Counters are in memory (single instance) and move to Redis in Milestone 4. Clien
 
 ## Known limitations (tracked)
 
-- A user who loses both the authenticator and the recovery codes cannot recover alone; a platform administrator reset is planned with the administration module (Milestone 1, step 6).
+- A user who loses both the authenticator and the recovery codes needs a platform administrator to reset the second factor (see above); there is no self-service path by design.
+- There is no endpoint to promote or demote platform administrators yet: the flag is set by the seed script and by direct database access (ADR-010).
 - Using a recovery code is audited but does not yet notify the owner by email.
 - Reset emails are sent from an in-process background task (interim): a crash between the database commit and delivery loses that email. Milestone 4 moves notifications to a durable BullMQ queue with the transactional outbox.
 - Access tokens remain valid for the HTTP request in flight when a session is revoked; revocation is checked at request start.

@@ -24,3 +24,16 @@ Coverage targets follow **criticality**, not a global percentage.
 - Test names describe behavior: `it('revokes the session when a rotated refresh token is reused')`.
 - Integration tests build state through the public API where practical, so they exercise the same paths as users.
 - Tests are deterministic: fixed seeds for simulations, injected clocks for expiry logic.
+- Races are forced, not hoped for: a test that claims two simultaneous requests produce one winner holds both at a barrier so they genuinely overlap, and is checked by removing the guard it protects.
+- **Mutation checking** is done by hand for security rules: break the line that enforces a rule on purpose and confirm a test fails. A rule whose removal fails nothing is not tested. Each security PR reports how many breaks were tried and caught.
+
+## Cross-cutting suites that grow with the product
+
+Two suites are driven by the list of registered routes, so a new module joins them or fails the build:
+
+| Suite                    | What it enforces                                                                                                                                                                   |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `authorization-coverage` | Every route is public or declares a policy; `/v1/admin` is platform-admin only (ADR-009, ADR-010)                                                                                  |
+| `tenant-isolation`       | Every route with a tenant permission has an attack case: foreign ids answer like unknown ids, supplied organization ids are ignored, and the victim's data is unchanged afterwards |
+
+The OpenAPI document is checked against the same route list (`openapi` suite) and a committed snapshot at `docs/api/openapi.json` fails on drift. After an intentional API change regenerate it with `UPDATE_OPENAPI=1`.

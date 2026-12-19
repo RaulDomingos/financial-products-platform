@@ -60,6 +60,9 @@ describe('authorization coverage (ADR-009)', () => {
     'DELETE /v1/organization/invitations/:id',
     'GET /v1/invitations/preview',
     'POST /v1/invitations/accept',
+    'GET /v1/admin/organizations',
+    'PATCH /v1/admin/organizations/:id/status',
+    'POST /v1/admin/users/:id/mfa/reset',
   ];
 
   it('finds the application routes, so the checks below are not vacuous', () => {
@@ -83,6 +86,22 @@ describe('authorization coverage (ADR-009)', () => {
       );
     }
     expect(publicRoutes.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it('reserves everything under /v1/admin for platform administrators (ADR-010)', () => {
+    const adminRoutes = routes.filter((route) => route.signature.includes(' /v1/admin/'));
+    expect(adminRoutes.length).toBeGreaterThanOrEqual(3);
+    for (const route of adminRoutes) {
+      expect(route.isPublic, route.signature).toBe(false);
+      expect(route.policy, route.signature).toEqual({ kind: 'platform_admin' });
+    }
+  });
+
+  it('never gives a platform-admin policy to a route outside /v1/admin', () => {
+    const stray = routes
+      .filter((route) => route.policy?.kind === 'platform_admin')
+      .filter((route) => !route.signature.includes(' /v1/admin/'));
+    expect(stray.map((route) => route.signature)).toEqual([]);
   });
 
   it('never marks a route both public and policy-protected', () => {

@@ -199,7 +199,7 @@ export class OrganizationsService {
   }
 }
 
-function toOrganization(organization: {
+export function toOrganization(organization: {
   id: string;
   name: string;
   slug: string;

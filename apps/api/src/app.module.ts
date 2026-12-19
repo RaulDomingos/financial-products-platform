@@ -12,6 +12,7 @@ import { LoggingModule } from './infrastructure/logging/logging.module';
 import { ClientThrottlerGuard } from './infrastructure/rate-limit/client-throttler.guard';
 import { RateLimitModule } from './infrastructure/rate-limit/rate-limit.module';
 import { MailModule } from './infrastructure/mail/mail.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { HealthModule } from './modules/health/health.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
@@ -33,6 +34,7 @@ import { UsersModule } from './modules/users/users.module';
     IdentityModule,
     UsersModule,
     OrganizationsModule,
+    AdminModule,
     HealthModule,
   ],
   providers: [
