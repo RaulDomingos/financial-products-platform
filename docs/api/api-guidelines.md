@@ -47,3 +47,5 @@ Cursor-based for unbounded collections: `?limit=25&cursor=<opaque>`, responding 
 ## Documentation
 
 OpenAPI 3.1 is generated from the Zod contracts (ADR-007) and served at `/docs` (Swagger UI) and `/docs/openapi.json`.
+
+The current document is committed at [`openapi.json`](./openapi.json), so the API can be read in the repository without running it. A test fails when the committed copy drifts from the code, and another fails when a route is undocumented, lacks a summary or tag, or has the wrong security marking. Regenerate after an intentional change with `UPDATE_OPENAPI=1` (see the testing strategy).
