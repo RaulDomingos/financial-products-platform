@@ -49,6 +49,12 @@ describe('authorization coverage (ADR-009)', () => {
     'POST /v1/auth/reset-password',
     'POST /v1/auth/sessions/revoke-others',
     'POST /v1/auth/switch-organization',
+    'GET /v1/organization',
+    'PATCH /v1/organization',
+    'GET /v1/organization/members',
+    'PATCH /v1/organization/members/:userId/role',
+    'DELETE /v1/organization/members/:userId',
+    'GET /v1/organization/audit-logs',
   ];
 
   it('finds the application routes, so the checks below are not vacuous', () => {
