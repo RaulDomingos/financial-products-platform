@@ -34,6 +34,9 @@ const EXPECTED_ALLOWED: Record<OrganizationRole, string[]> = {
     'PATCH /organization/members/:id/role',
     'DELETE /organization/members/:id',
     'GET /organization/audit-logs',
+    'POST /organization/invitations',
+    'GET /organization/invitations',
+    'DELETE /organization/invitations/:id',
   ],
   PRODUCT_MANAGER: ['GET /organization', 'GET /organization/members'],
   FINANCIAL_ANALYST: ['GET /organization', 'GET /organization/members'],
@@ -93,6 +96,29 @@ describe('authorization: role by endpoint matrix and tenant isolation', () => {
         permission: 'audit:read',
         allowed: 200,
         call: (a) => t.http.get('/v1/organization/audit-logs').set(as(a)),
+      },
+      {
+        name: 'POST /organization/invitations',
+        permission: 'members:manage',
+        // Inviting an existing member is refused with 409 and changes nothing, so the matrix stays repeatable.
+        allowed: 409,
+        call: (a) =>
+          t.http
+            .post('/v1/organization/invitations')
+            .set(as(a))
+            .send({ email: fx.byRole.ORG_ADMIN.email, role: 'VIEWER' }),
+      },
+      {
+        name: 'GET /organization/invitations',
+        permission: 'members:manage',
+        allowed: 200,
+        call: (a) => t.http.get('/v1/organization/invitations').set(as(a)),
+      },
+      {
+        name: 'DELETE /organization/invitations/:id',
+        permission: 'members:manage',
+        allowed: 404,
+        call: (a) => t.http.delete(`/v1/organization/invitations/${unknownId}`).set(as(a)),
       },
     ];
   });
