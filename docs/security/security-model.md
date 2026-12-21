@@ -101,6 +101,20 @@ The MFA reset is the sensitive action, because recovering an account without its
 
 `test/tenant-isolation.e2e-spec.ts` enumerates the registered routes and requires an isolation case for every route with a tenant permission. Routes without an id are attacked with the victim's organization id in the query, body and headers; routes with an id must answer the victim's real id exactly like an unknown one. After each attack a snapshot of the victim must be unchanged. A new tenant route without a case fails the build, so later modules join the suite by construction.
 
+## Web client (ADR-011)
+
+| Concern                    | How it is handled                                                                                                                                                                                                                            |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Access token storage       | In memory only. Never in `localStorage`, `sessionStorage` or a readable cookie. A script injected into a page can use the token while the page is open but cannot take it away, and cannot get a new one without the HttpOnly refresh cookie |
+| Reaching the API           | One origin. The web server forwards `/v1/*` at the same path, so the `SameSite=Strict` refresh cookie (`Path=/v1/auth`) is first-party and API CORS stays closed                                                                             |
+| Concurrent refresh         | Single-flight: rotation makes a refresh token single-use, so two parallel refreshes would present the same token twice, which the API treats as theft and answers by revoking the session                                                    |
+| Failed lookups             | A server that cannot be reached is "unavailable", never "signed out": a failed check says nothing about the session. Sign-out drops the local token only after the server confirms, otherwise the cookie would quietly sign the user back in |
+| Cache across users         | Signing out, or a request that proves the session is gone, empties every cached query except the session, so data fetched for one user is never shown to the next                                                                            |
+| Open redirect              | The `next` parameter is attacker-controlled. Only a path on this site is accepted; `//host`, `/\host`, schemes and control characters are refused                                                                                            |
+| Single-use tokens in links | Read once into memory and removed from the address bar and history. Pages that carry one are `noindex` with `no-referrer`                                                                                                                    |
+| Account enumeration        | The forgot-password screen confirms in conditional wording and never says an account was found; server errors (5xx) show a request reference, never server wording                                                                           |
+| Headers                    | `nosniff`, frame denial, strict referrer policy, empty permissions policy. A Content-Security-Policy is not set yet (see Project Status)                                                                                                     |
+
 ## Secrets
 
 - Secrets are read from environment variables, validated at boot, and the process refuses to start if they are missing or weak (`JWT_ACCESS_SECRET` ≥ 32 bytes, `MFA_ENCRYPTION_KEY` = 32 bytes base64).
