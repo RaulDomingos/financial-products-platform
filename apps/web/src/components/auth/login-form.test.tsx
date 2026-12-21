@@ -180,6 +180,16 @@ describe('LoginForm', () => {
     await waitFor(() => expect(navigation.router.replace).toHaveBeenCalled());
   });
 
+  it('links to account creation', () => {
+    const { api } = routedApi({ 'POST /v1/auth/refresh': NO_SESSION });
+    renderWithProviders(<LoginForm />, api);
+
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute(
+      'href',
+      '/register',
+    );
+  });
+
   it('offers to retry when the session could not be checked', async () => {
     const { api } = routedApi({ 'POST /v1/auth/refresh': () => problemResponse('internal', 500) });
     renderWithProviders(<LoginForm />, api);

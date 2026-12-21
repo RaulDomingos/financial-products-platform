@@ -9,6 +9,7 @@ import { MfaStep } from '@/components/auth/mfa-step';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
+import { TextLink } from '@/components/ui/text-link';
 import { applyApiError } from '@/lib/forms';
 import { useAuth } from '@/lib/auth/auth-provider';
 import { useRedirectWhenSignedIn } from '@/lib/auth/use-redirect-when-signed-in';
@@ -58,7 +59,15 @@ export function LoginForm() {
   }
 
   return (
-    <AuthCard title="Sign in" description="Welcome back. Enter your email and password.">
+    <AuthCard
+      title="Sign in"
+      description="Welcome back. Enter your email and password."
+      footer={
+        <span>
+          New here? <TextLink href="/register">Create an account</TextLink>
+        </span>
+      }
+    >
       <form onSubmit={(event) => void onSubmit(event)} noValidate className="flex flex-col gap-4">
         {notice ? <Alert>{notice}</Alert> : null}
         {auth.status === 'unavailable' ? (
