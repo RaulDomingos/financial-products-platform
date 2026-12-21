@@ -17,6 +17,25 @@ const signedIn = {
 };
 
 describe('Welcome', () => {
+  it('invites the user to turn on two-step verification while it is off', async () => {
+    const { api } = routedApi(signedIn);
+    renderWithProviders(<Ready />, api);
+
+    const link = await screen.findByRole('link', { name: 'Turn on two-step verification' });
+    expect(link).toHaveAttribute('href', '/app/security');
+  });
+
+  it('stops nagging once it is on', async () => {
+    const { api } = routedApi({
+      ...signedIn,
+      'GET /v1/me': () => jsonResponse({ ...ME, user: { ...ME.user, mfaEnabled: true } }),
+    });
+    renderWithProviders(<Ready />, api);
+
+    await screen.findByRole('heading', { name: 'Welcome, Ada Lovelace' });
+    expect(screen.queryByRole('link', { name: /two-step verification/ })).not.toBeInTheDocument();
+  });
+
   it('greets the user and names their organization and role', async () => {
     const { api } = routedApi(signedIn);
     renderWithProviders(<Ready />, api);
