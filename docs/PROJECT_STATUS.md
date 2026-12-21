@@ -1,29 +1,29 @@
 # Project Status
 
-_Last updated: 2026-12-19_
+_Last updated: 2026-12-20_
 
 **Current milestone:** 1: Foundation, authentication and multi-tenancy
 **Overall progress:** Milestone 1 in progress
 
 ## Milestone 1 checklist
 
-| #    | Criterion                   | Status                                                                            |
-| ---- | --------------------------- | --------------------------------------------------------------------------------- |
-| 1.1  | Monorepo tooling            | ✅ Done                                                                           |
-| 1.2  | Architecture docs and ADRs  | ✅ Done                                                                           |
-| 1.3  | Identity and tenancy schema | ✅ Done (PR #4)                                                                   |
-| 1.4  | Registration                | ✅ Done (PR #8)                                                                   |
-| 1.5  | Login and refresh rotation  | ✅ Done (PR #8)                                                                   |
-| 1.6  | Session management          | ✅ Done (PR #9)                                                                   |
-| 1.7  | Password recovery           | ✅ Done (this milestone, step 4)                                                  |
-| 1.8  | TOTP MFA                    | ✅ Done (enrollment, two-step login, recovery codes)                              |
-| 1.9  | Invitations                 | ✅ Done (create, list, revoke, preview, accept)                                   |
-| 1.10 | RBAC                        | ✅ Done (deny-by-default policies, role by endpoint matrix)                       |
-| 1.11 | Tenant isolation tests      | ✅ Done (route-driven suite: every tenant route has an attack case)               |
-| 1.12 | Audit log                   | ✅ Done (append-only table, transactional writer, per-organization read endpoint) |
-| 1.13 | OpenAPI docs                | ✅ Done (conformance test against the real routes, committed snapshot)            |
-| 1.14 | Web authentication flows    | ⏳ Pending (step 7)                                                               |
-| 1.15 | CI pipeline                 | ✅ Done (PR #6)                                                                   |
+| #    | Criterion                   | Status                                                                                                                                                  |
+| ---- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1  | Monorepo tooling            | ✅ Done                                                                                                                                                 |
+| 1.2  | Architecture docs and ADRs  | ✅ Done                                                                                                                                                 |
+| 1.3  | Identity and tenancy schema | ✅ Done (PR #4)                                                                                                                                         |
+| 1.4  | Registration                | ✅ Done (PR #8)                                                                                                                                         |
+| 1.5  | Login and refresh rotation  | ✅ Done (PR #8)                                                                                                                                         |
+| 1.6  | Session management          | ✅ Done (PR #9)                                                                                                                                         |
+| 1.7  | Password recovery           | ✅ Done (this milestone, step 4)                                                                                                                        |
+| 1.8  | TOTP MFA                    | ✅ Done (enrollment, two-step login, recovery codes)                                                                                                    |
+| 1.9  | Invitations                 | ✅ Done (create, list, revoke, preview, accept)                                                                                                         |
+| 1.10 | RBAC                        | ✅ Done (deny-by-default policies, role by endpoint matrix)                                                                                             |
+| 1.11 | Tenant isolation tests      | ✅ Done (route-driven suite: every tenant route has an attack case)                                                                                     |
+| 1.12 | Audit log                   | ✅ Done (append-only table, transactional writer, per-organization read endpoint)                                                                       |
+| 1.13 | OpenAPI docs                | ✅ Done (conformance test against the real routes, committed snapshot)                                                                                  |
+| 1.14 | Web authentication flows    | 🟡 Partly done (sign-up, sign-in with MFA, recovery, invitation accept, sign-out; MFA enrollment, password change and sessions come with the app shell) |
+| 1.15 | CI pipeline                 | ✅ Done (PR #6)                                                                                                                                         |
 
 ## Outstanding issues and risks
 
@@ -32,6 +32,10 @@ _Last updated: 2026-12-19_
 - **Interim, single-instance mechanisms** (both move in Milestone 4 with Redis/BullMQ): rate-limit counters are in memory, and emails are sent from an in-process background task, so a crash between a commit and delivery loses that email.
 - **Lockout state is per account and public-facing only through audit**: the response never reveals it, by design, which makes support cases depend on the audit log.
 - **TS 7 / NestJS 12 / Prisma 8** are deliberately not adopted yet (ADR-004); revisit when the lint and Zod tooling support them.
+
+- **The web app has no browser end-to-end tests yet.** Component tests run against a routed fake network, so they cover the screens and the client but not the real server. The proxy, the refresh cookie and a full sign-in, reload and sign-out were checked by hand against the running API and in Chrome (the cookie arrives as `Path=/v1/auth; HttpOnly; SameSite=Strict` through the proxy). Playwright arrives in Milestone 6.
+- **No Content-Security-Policy on the web app yet.** Only the baseline headers are set (nosniff, frame denial, referrer and permissions policies). The policy comes with the app shell, once the scripts and styles it must allow are known; dark mode already avoids an inline script for that reason.
+- **`jsdom` is held at 29.x**: 30 and newer need Node 22.22.2 and the repository enforces `engine-strict` on the 22 LTS line. Lift it when the Node floor moves.
 
 ## Changelog
 
@@ -45,3 +49,4 @@ _Last updated: 2026-12-19_
 - **2026-12-19**: authorization and organizations: deny-by-default route policies with a route-coverage test, organization settings, member roles and removal, last-administrator protection, the per-organization audit log.
 - **2026-12-19**: invitations: emailed single-use links with a role fixed by the inviter, atomic acceptance for new and existing accounts, hourly cap, opaque failures.
 - **2026-12-19**: platform administration (ADR-010): list, suspend and reactivate organizations; MFA reset with a mandatory reason, every session revoked and a notice to the user, which resolves the lost-device limitation. Route-driven tenant isolation suite and OpenAPI conformance with a committed snapshot. 278 integration, 90 API unit and 35 contract tests; 36 deliberate breaks of security rules, all caught.
+- **2026-12-20**: web foundation and public authentication screens (ADR-011): Next.js 16 with Tailwind 4; an API client that keeps the access token in memory and refreshes once for concurrent requests; sign-up, sign-in with the two-step challenge and recovery codes, forgot and reset password, invitation acceptance, and a gated landing page with sign-out. Contract messages for user-facing validation made readable, and the API start/dev scripts now load `.env`. 158 web, 38 contract and 90 API unit tests; over 100 deliberate breaks of the web security rules, all caught once the tests were strengthened.

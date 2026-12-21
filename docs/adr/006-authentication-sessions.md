@@ -29,7 +29,7 @@ Requirements: registration and invitation, login/logout, password recovery, sess
 ## Consequences
 
 - One database read per request for session validation. It is indexed by primary key and can be cached in Redis later.
-- The web app calls the API through a same-origin rewrite (`/api/*`), so the refresh cookie is first-party and CORS stays strict.
+- The web app calls the API through a same-origin rewrite of `/v1/*`, so the refresh cookie is first-party and CORS stays strict. (This originally said `/api/*`; the cookie is scoped to `/v1/auth`, so the path must not change. See ADR-011.)
 
 ## Trade-offs accepted
 
