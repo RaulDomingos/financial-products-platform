@@ -7,7 +7,7 @@ C4Container
   Person(user, "Platform user", "Any role")
 
   System_Boundary(fpp, "Financial Products Platform") {
-    Container(web, "Web Application", "Next.js 16, React 19, TanStack Query", "UI for every role; calls the API through a same-origin /api rewrite")
+    Container(web, "Web Application", "Next.js 16, React 19, TanStack Query", "UI for every role; calls the API through a same-origin /v1 rewrite (ADR-011)")
     Container(api, "API", "NestJS 11 modular monolith", "REST /v1, authentication, RBAC, tenancy, business rules, OpenAPI")
     Container(worker, "Simulation Worker", "Node.js, BullMQ consumer", "Runs Monte Carlo simulations and generates reports")
     ContainerDb(db, "Database", "PostgreSQL 18", "Tenants, identity, products and versions, simulations, portfolios, audit")

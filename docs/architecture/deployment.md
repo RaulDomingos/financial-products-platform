@@ -22,7 +22,7 @@ flowchart TB
   end
 
   alb -->|/*| web
-  alb -->|/api/*| api
+  alb -->|/v1/*| api
   api --> rds
   api --> redis
   worker --> redis

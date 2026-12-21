@@ -49,6 +49,7 @@ The proxy exposes the API at the **same path** (`/v1/*`) rather than under `/api
 - A script injected into a page can still _use_ the in-memory token while the page is open, but cannot take it away, and cannot obtain a new one without the HttpOnly cookie. Content-Security-Policy headers on the web app (added with the shell) narrow the injection surface.
 - Each full page load makes one extra request to restore the session. It is a single indexed read on the API side.
 - The server cannot render user-specific data. That is acceptable for an authenticated B2B tool, and it keeps the token out of server logs and caches.
+- In AWS the load balancer routes `/v1/*` to the API directly (see the deployment view), so the browser still sees one origin and the cookie path still matches, with no extra hop through the web server. The Next.js rewrite is what makes the same layout work locally and anywhere without path routing.
 - Development behind the proxy makes every request come from `127.0.0.1`, so per-IP rate limits are shared between local users. This is harmless on a laptop.
 
 ## Trade-offs accepted
