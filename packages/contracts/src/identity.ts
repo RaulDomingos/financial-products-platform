@@ -9,7 +9,11 @@ import {
   totpCodeSchema,
 } from './common';
 
-export const organizationNameSchema = z.string().trim().min(2).max(120);
+export const organizationNameSchema = z
+  .string()
+  .trim()
+  .min(2, 'Must be at least 2 characters')
+  .max(120, 'Must be at most 120 characters');
 
 // ---------------------------------------------------------------- registration
 
@@ -27,7 +31,7 @@ export const loginRequestSchema = z.object({
   email: emailSchema,
   // Login does not re-apply the length policy: an old password that predates a
   // policy change must still be able to authenticate.
-  password: z.string().min(1).max(128),
+  password: z.string().min(1, 'Enter your password').max(128, 'Must be at most 128 characters'),
 });
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
 

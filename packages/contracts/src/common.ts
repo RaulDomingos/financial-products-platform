@@ -18,7 +18,11 @@ export const passwordSchema = z
   .min(12, 'Must be at least 12 characters')
   .max(128, 'Must be at most 128 characters');
 
-export const displayNameSchema = z.string().trim().min(2).max(80);
+export const displayNameSchema = z
+  .string()
+  .trim()
+  .min(2, 'Must be at least 2 characters')
+  .max(80, 'Must be at most 80 characters');
 
 export const isoDateTimeSchema = z.iso.datetime({ offset: true });
 
