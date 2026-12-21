@@ -17,6 +17,7 @@ Coverage targets follow **criticality**, not a global percentage.
 - **Vitest** for unit and integration tests in every workspace (SWC transform for Nest decorators).
 - **Supertest** drives the real Nest application over HTTP in integration tests.
 - **Real PostgreSQL, never mocks, for anything touching persistence.** Locally an ephemeral cluster is started with `embedded-postgres` (no Docker required). In CI it is a `postgres:18` service container. Each test file runs against a freshly migrated database.
+- **Vitest with Testing Library (jsdom)** for the web app. Components run against a routed fake network (`test/fixtures.ts`): a table of "METHOD /path" routes in which an unlisted request fails the test, so no call goes unnoticed. This tests the screens and the client, not the real server; the proxy and the cookie were exercised by hand against the running API (see Project Status).
 - **Playwright** for E2E and **k6** for load (Milestone 6).
 
 ## Conventions
