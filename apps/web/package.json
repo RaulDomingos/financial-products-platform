@@ -9,7 +9,7 @@
     "dev": "next dev --port 3000",
     "start": "next start --port 3000",
     "lint": "eslint .",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "next typegen && tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
   },
