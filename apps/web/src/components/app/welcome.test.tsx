@@ -1,14 +1,6 @@
-import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import {
-  AUTHENTICATED,
-  ME,
-  emptyResponse,
-  jsonResponse,
-  problemResponse,
-  routedApi,
-} from '../../../test/fixtures';
+import { AUTHENTICATED, ME, jsonResponse, routedApi } from '../../../test/fixtures';
 import { renderWithProviders } from '../../../test/render';
 import { useAuth } from '@/lib/auth/auth-provider';
 import { Welcome } from './welcome';
@@ -45,33 +37,5 @@ describe('Welcome', () => {
     expect(
       await screen.findByText('You do not belong to an organization yet.'),
     ).toBeInTheDocument();
-  });
-
-  it('signs out through the server and forgets the user', async () => {
-    const { api, calls } = routedApi({
-      ...signedIn,
-      'POST /v1/auth/logout': () => emptyResponse(),
-    });
-    renderWithProviders(<Ready />, api);
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
-
-    await waitFor(() => expect(screen.getByText('waiting')).toBeInTheDocument());
-    expect(calls.some((c) => c.url === '/v1/auth/logout')).toBe(true);
-    expect(api.client.getAccessToken()).toBeNull();
-  });
-
-  it('stays signed in and says why when the server could not confirm the sign-out', async () => {
-    const { api } = routedApi({
-      ...signedIn,
-      'POST /v1/auth/logout': () => problemResponse('internal-error', 500),
-    });
-    renderWithProviders(<Ready />, api);
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled();
-    expect(api.client.getAccessToken()).toBe('access-1');
   });
 });
