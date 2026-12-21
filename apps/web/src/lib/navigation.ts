@@ -14,7 +14,11 @@ export interface NavItem {
  * The navigation, in order. Every item points at a page that exists (typed routes enforce that), so an item is added together with its page.
  * Hiding an item is a convenience; the API still checks every request.
  */
-export const NAV_ITEMS: readonly NavItem[] = [{ label: 'Home', href: '/app' }];
+export const NAV_ITEMS: readonly NavItem[] = [
+  { label: 'Home', href: '/app' },
+  { label: 'Sessions', href: '/app/sessions' },
+  { label: 'Security', href: '/app/security' },
+];
 
 /** The items this user should see. An item with no condition is for everyone signed in. */
 export function visibleNavItems(items: readonly NavItem[], me: MeResponse): NavItem[] {

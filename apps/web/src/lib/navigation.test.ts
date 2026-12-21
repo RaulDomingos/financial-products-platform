@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs';
+import path from 'node:path';
 import type { Route } from 'next';
 import { describe, expect, it } from 'vitest';
 import { ME } from '../../test/fixtures';
@@ -73,5 +75,35 @@ describe('NAV_ITEMS', () => {
   it('has no duplicate destinations', () => {
     const hrefs = NAV_ITEMS.map((i) => i.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
+  });
+});
+
+describe('NAV_ITEMS against the pages that exist', () => {
+  /** Every page.tsx under src/app/app, as the URL it serves. Dynamic segments are not navigable. */
+  function appRoutes(): string[] {
+    const root = path.resolve(import.meta.dirname, '../app/app');
+    const found: string[] = [];
+    const walk = (dir: string, url: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.isDirectory()) {
+          if (!entry.name.startsWith('[')) walk(path.join(dir, entry.name), `${url}/${entry.name}`);
+        } else if (entry.name === 'page.tsx') {
+          found.push(url);
+        }
+      }
+    };
+    walk(root, '/app');
+    return found.sort();
+  }
+
+  it('gives every signed-in page a menu entry, so none is reachable only by typing its address', () => {
+    const missing = appRoutes().filter((route) => !NAV_ITEMS.some((item) => item.href === route));
+    expect(missing).toEqual([]);
+  });
+
+  it('points every menu entry at a page that exists', () => {
+    const routes = appRoutes();
+    const dangling = NAV_ITEMS.filter((item) => !routes.includes(item.href)).map((i) => i.href);
+    expect(dangling).toEqual([]);
   });
 });
