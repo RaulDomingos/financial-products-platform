@@ -30,6 +30,8 @@ Coverage targets follow **criticality**, not a global percentage.
 
 ## Cross-cutting suites that grow with the product
 
+Web: `navigation.test.ts` compares the menu with the pages on disk. Every page under `src/app/app` must have a menu entry and every entry must point at a page, so a screen cannot be reachable only by typing its address (this was missed once: two pages shipped without their entries and only a real browser run showed it).
+
 Two suites are driven by the list of registered routes, so a new module joins them or fails the build:
 
 | Suite                    | What it enforces                                                                                                                                                                   |
