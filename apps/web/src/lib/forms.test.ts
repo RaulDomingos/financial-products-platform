@@ -90,6 +90,41 @@ describe('applyApiError', () => {
   });
 });
 
+describe('applyApiError with slug owners', () => {
+  type Form = { currentPassword: string; newPassword: string };
+  const fields = ['currentPassword', 'newPassword'] as const;
+  const owners = { 'invalid-current-password': 'currentPassword' } as const;
+
+  it('places a known problem under the field that owns it, and shows nothing above the form', () => {
+    const setError = vi.fn();
+    const message = applyApiError<Form>(
+      failure({ status: 422, slug: 'invalid-current-password' }),
+      setError,
+      fields,
+      owners,
+    );
+
+    expect(message).toBeNull();
+    expect(setError).toHaveBeenCalledWith('currentPassword', {
+      type: 'server',
+      message: 'The current password is incorrect.',
+    });
+  });
+
+  it('still describes a problem nobody owns for the form as a whole', () => {
+    const setError = vi.fn();
+    const message = applyApiError<Form>(
+      failure({ status: 500, slug: 'internal-error', requestId: 'req-3' }),
+      setError,
+      fields,
+      owners,
+    );
+
+    expect(setError).not.toHaveBeenCalled();
+    expect(message).toContain('reference req-3');
+  });
+});
+
 describe('safeNext', () => {
   it('keeps a path on this site, with its query', () => {
     expect(safeNext('/app/members?page=2')).toBe('/app/members?page=2');

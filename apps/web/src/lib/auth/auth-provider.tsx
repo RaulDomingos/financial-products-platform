@@ -28,6 +28,8 @@ export interface AuthContextValue {
   /** Reloads the profile, for example after switching organization or changing MFA. */
   reloadMe: () => Promise<void>;
   signOut: () => Promise<void>;
+  /** Acts in another organization. Everything cached for the previous one is discarded. */
+  switchOrganization: (organizationId: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -76,6 +78,16 @@ export function AuthProvider({ children, api = webApi }: { children: ReactNode; 
     clearSession();
   }, [api, clearSession]);
 
+  const switchOrganization = useCallback(
+    async (organizationId: string) => {
+      const me = await api.sessions.switchOrganization(organizationId);
+      // Members, invitations and audit entries belong to the organization just left.
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
+      queryClient.setQueryData(SESSION_KEY, me);
+    },
+    [api, queryClient],
+  );
+
   const status: AuthStatus = session.isPending
     ? 'loading'
     : session.isError
@@ -94,8 +106,9 @@ export function AuthProvider({ children, api = webApi }: { children: ReactNode; 
       completeSignIn: reloadMe,
       reloadMe,
       signOut,
+      switchOrganization,
     }),
-    [status, session.data, session.error, api, reloadMe, signOut],
+    [status, session.data, session.error, api, reloadMe, signOut, switchOrganization],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

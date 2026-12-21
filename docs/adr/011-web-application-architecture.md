@@ -46,7 +46,7 @@ The proxy exposes the API at the **same path** (`/v1/*`) rather than under `/api
 
 ## Consequences
 
-- A script injected into a page can still _use_ the in-memory token while the page is open, but cannot take it away, and cannot obtain a new one without the HttpOnly cookie. Content-Security-Policy headers on the web app (added with the shell) narrow the injection surface.
+- A script injected into a page can still _use_ the in-memory token while the page is open, but cannot take it away, and cannot obtain a new one without the HttpOnly cookie. A strict Content-Security-Policy (see the addendum below) narrows the injection surface.
 - Each full page load makes one extra request to restore the session. It is a single indexed read on the API side.
 - The server cannot render user-specific data. That is acceptable for an authenticated B2B tool, and it keeps the token out of server logs and caches.
 - In AWS the load balancer routes `/v1/*` to the API directly (see the deployment view), so the browser still sees one origin and the cookie path still matches, with no extra hop through the web server. The Next.js rewrite is what makes the same layout work locally and anywhere without path routing.
@@ -56,3 +56,21 @@ The proxy exposes the API at the **same path** (`/v1/*`) rather than under `/api
 
 - Opening several tabs makes each restore its own session context from the same cookie. Refresh rotation is tolerant of near-simultaneous use for this reason (the 10-second grace window in ADR-006).
 - Giving up server components trades some first-paint speed for a smaller attack surface and a single auth code path.
+
+## Addendum (2026-12-20): Content-Security-Policy
+
+Decided with the application shell. A per-request policy is set by `src/proxy.ts` (the Next.js 16 name for middleware), built by a pure function in `src/lib/csp.ts`.
+
+| Option                                              | Verdict                                                                                                                                                    |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `script-src 'self' 'unsafe-inline'` on static pages | Rejected: inline script is allowed, which is the thing the policy exists to stop                                                                           |
+| Hash-based policy                                   | Rejected: Next.js inlines bootstrap scripts whose content changes with every build and route, so the hash list would have to be generated and kept in sync |
+| **Nonce per request with `strict-dynamic`**         | **Chosen**: only scripts and styles carrying this response's nonce run, and the bootstrap script may load the rest of the bundle                           |
+
+Consequences:
+
+- A nonce exists only per request, so **every page is rendered per request** (the root layout awaits `connection()`). Pages fetch their data in the browser anyway, so little is lost, but nothing is served as a static file any more.
+- The policy allows no other origin, no plugins, no framing, and pins the base URL and form targets. The dev server additionally gets `unsafe-eval` and a websocket; production gets neither.
+- `upgrade-insecure-requests` is added only when the request arrived over https (directly or through `x-forwarded-proto`); on plain http://localhost it would break every subresource.
+- The API path (`/v1`) and static assets are outside the proxy.
+- Verified against the running build: a different nonce on every response, every script tag carries it, and sign-in, MFA enrollment and the signed-in area work under the policy.

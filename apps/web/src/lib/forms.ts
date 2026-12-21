@@ -49,13 +49,23 @@ export function describeError(error: unknown): string {
  * Copies server-side field errors onto the matching form fields. Returns the message to show for
  * the form as a whole: the description of the error when no field could take it (a rejected
  * login, an expired token), and null when every complaint landed on a field.
+ *
+ * `slugFields` names the field that owns a given error slug, for failures the server reports as one
+ * problem rather than as a field list (a wrong current password belongs under that field).
  */
 export function applyApiError<T extends FieldValues>(
   error: unknown,
   setError: UseFormSetError<T>,
   fields: readonly FieldPath<T>[],
+  slugFields: Readonly<Record<string, FieldPath<T>>> = {},
 ): string | null {
   if (!(error instanceof ApiError)) return describeError(error);
+
+  const owner = slugFields[error.slug];
+  if (owner !== undefined) {
+    setError(owner, { type: 'server', message: describeError(error) });
+    return null;
+  }
 
   let placed = 0;
   for (const [path, message] of Object.entries(error.fieldErrors)) {

@@ -29,15 +29,17 @@ The browser only ever talks to the web origin. `next.config.ts` forwards `/v1/*`
 src/
 ├── app/                    routes (App Router)
 │   ├── (auth)/             public screens: login, register, forgot/reset password, invitations/accept
-│   └── app/                the signed-in area, behind AppGate
+│   └── app/                the signed-in area: home, sessions, security (behind AppGate and AppShell)
 ├── components/
 │   ├── ui/                 Button, Input, TextField, Card, Alert, TextLink (shadcn/ui style)
 │   ├── auth/               the public screens' forms
-│   └── app/                AppGate and the signed-in landing page
+│   └── app/                AppGate, AppShell, organization switcher, sessions, MFA, password, recovery codes
 └── lib/
     ├── api/                ApiError, the client (token + single-flight refresh), endpoint calls
-    ├── auth/               AuthProvider and the post-sign-in redirect
-    └── forms.ts            plain-language errors, server field errors, safe `next` redirect
+    ├── auth/               AuthProvider (session, sign-out, organization switch) and the post-sign-in redirect
+    ├── forms.ts            plain-language errors, server field errors, safe `next` redirect
+    ├── navigation.ts       the menu, filtered by permission and platform role
+    └── csp.ts              the Content-Security-Policy (applied by src/proxy.ts)
 test/                       fixtures (routed fake network) and a provider-aware render helper
 ```
 
@@ -49,6 +51,12 @@ test/                       fixtures (routed fake network) and a provider-aware 
 | `pnpm typecheck` | `next typegen` then `tsc`, so typed routes are checked |
 | `pnpm lint`      | ESLint, type-aware, with the React hooks rules         |
 | `pnpm build`     | Production build                                       |
+
+## Adding a signed-in page
+
+1. Create the page under `src/app/app/<name>/page.tsx`.
+2. Add its entry to `NAV_ITEMS` (with a `permission` if it needs one). A test fails if a page has no entry or an entry has no page.
+3. If it lists tenant data, key its queries by the data, not by organization alone: switching organization discards the cache, but the screen should still never show another organization's rows.
 
 ## Adding a screen
 
