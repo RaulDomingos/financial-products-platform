@@ -180,6 +180,16 @@ describe('LoginForm', () => {
     await waitFor(() => expect(navigation.router.replace).toHaveBeenCalled());
   });
 
+  it('links to password recovery', () => {
+    const { api } = routedApi({ 'POST /v1/auth/refresh': NO_SESSION });
+    renderWithProviders(<LoginForm />, api);
+
+    expect(screen.getByRole('link', { name: 'Forgot your password?' })).toHaveAttribute(
+      'href',
+      '/forgot-password',
+    );
+  });
+
   it('links to account creation', () => {
     const { api } = routedApi({ 'POST /v1/auth/refresh': NO_SESSION });
     renderWithProviders(<LoginForm />, api);

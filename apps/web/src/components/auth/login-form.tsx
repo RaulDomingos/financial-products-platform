@@ -100,6 +100,9 @@ export function LoginForm() {
           error={form.formState.errors.password?.message}
           {...form.register('password')}
         />
+        <p className="text-right text-sm">
+          <TextLink href="/forgot-password">Forgot your password?</TextLink>
+        </p>
         <Button type="submit" loading={form.formState.isSubmitting}>
           Sign in
         </Button>
