@@ -69,7 +69,7 @@ export function applyApiError<T extends FieldValues>(
   return complaints > 0 && placed === complaints ? null : describeError(error);
 }
 
-const DEFAULT_DESTINATION = '/app';
+const DEFAULT_DESTINATION: Route = '/app';
 
 /**
  * Where to send the user after signing in. The `next` parameter comes from the address bar, so it
@@ -78,8 +78,9 @@ const DEFAULT_DESTINATION = '/app';
  * an open redirect that lends this site's credibility to a phishing page.
  */
 export function safeNext(next: string | null | undefined): Route {
-  if (typeof next !== 'string') return DEFAULT_DESTINATION as Route;
+  if (typeof next !== 'string') return DEFAULT_DESTINATION;
   const isLocalPath = next.startsWith('/') && !next.startsWith('//') && !next.includes('\\');
   const hasControlCharacter = [...next].some((char) => char.charCodeAt(0) < 0x20);
-  return (isLocalPath && !hasControlCharacter ? next : DEFAULT_DESTINATION) as Route;
+  // next/navigation cannot prove a runtime string is a route, so the one cast lives here, after the checks.
+  return isLocalPath && !hasControlCharacter ? (next as Route) : DEFAULT_DESTINATION;
 }
