@@ -2,23 +2,21 @@
 
 import { loginRequestSchema, type LoginRequest } from '@fpp/contracts';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { AuthCard } from '@/components/auth/auth-card';
 import { MfaStep } from '@/components/auth/mfa-step';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
-import { applyApiError, safeNext } from '@/lib/forms';
+import { applyApiError } from '@/lib/forms';
 import { useAuth } from '@/lib/auth/auth-provider';
+import { useRedirectWhenSignedIn } from '@/lib/auth/use-redirect-when-signed-in';
 
 type Step = { name: 'credentials' } | { name: 'mfa'; mfaToken: string };
 
 export function LoginForm() {
   const auth = useAuth();
-  const router = useRouter();
-  const next = safeNext(useSearchParams().get('next'));
 
   const [step, setStep] = useState<Step>({ name: 'credentials' });
   const [notice, setNotice] = useState<string | null>(null);
@@ -29,11 +27,7 @@ export function LoginForm() {
     defaultValues: { email: '', password: '' },
   });
 
-  // Signing in, an MFA step, or a session that was already there all end the same way: once the
-  // provider knows who is signed in, move on. One exit means none of the paths can forget it.
-  useEffect(() => {
-    if (auth.status === 'signed-in') router.replace(next);
-  }, [auth.status, next, router]);
+  useRedirectWhenSignedIn();
 
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
