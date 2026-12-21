@@ -665,7 +665,14 @@ describe('organization invitations', () => {
         restore();
       }
 
-      expect(results.map((r) => r.status).sort()).toEqual([204, 404]);
+      // One winner. The barrier holds both requests only until the password is checked; after
+      // that their timing is free. A loser that reaches the claim first is told the invitation
+      // was consumed (404); one that looks for the membership after the winner committed is told
+      // the user is already a member (409). Both are correct, and either way exactly one
+      // membership exists.
+      const statuses = results.map((r) => r.status).sort();
+      expect(statuses[0]).toBe(204);
+      expect([404, 409]).toContain(statuses[1]);
       expect(
         await t.prisma.membership.count({
           where: { userId: user.id, organizationId: fx.organizationId },
