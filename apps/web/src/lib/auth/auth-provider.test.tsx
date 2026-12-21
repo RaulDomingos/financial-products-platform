@@ -145,6 +145,81 @@ describe('AuthProvider', () => {
     expect(queryClient.getQueryData(['members'])).toBeUndefined();
   });
 
+  it("switches organization, takes the new profile and discards the old organization's cache", async () => {
+    const OTHER = '0190e6a0-0000-7000-8000-000000000009';
+    const switched = {
+      ...ME,
+      activeOrganization: {
+        organizationId: OTHER,
+        organizationName: 'Babbage Works',
+        organizationSlug: 'babbage-works',
+        role: 'VIEWER' as const,
+      },
+    };
+    const { api, calls } = routedApi({
+      'POST /v1/auth/refresh': () => jsonResponse(AUTHENTICATED),
+      'GET /v1/me': () => jsonResponse(ME),
+      'POST /v1/auth/switch-organization': () => jsonResponse(switched),
+    });
+    function Switcher() {
+      const auth = useAuth();
+      return (
+        <>
+          <p data-testid="org">{auth.me?.activeOrganization?.organizationName ?? '-'}</p>
+          <button type="button" onClick={() => void auth.switchOrganization(OTHER)}>
+            switch
+          </button>
+        </>
+      );
+    }
+    const { queryClient } = renderWithProviders(<Switcher />, api);
+    await waitFor(() => expect(screen.getByTestId('org')).toHaveTextContent('Analytical Engines'));
+    queryClient.setQueryData(['members'], [{ displayName: 'Of the old organization' }]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'switch' }));
+
+    await waitFor(() => expect(screen.getByTestId('org')).toHaveTextContent('Babbage Works'));
+    expect(queryClient.getQueryData(['members'])).toBeUndefined();
+    expect(calls.find((c) => c.url === '/v1/auth/switch-organization')?.body).toEqual({
+      organizationId: OTHER,
+    });
+  });
+
+  it('keeps the current organization and its cache when switching fails', async () => {
+    const { api, calls } = routedApi({
+      'POST /v1/auth/refresh': () => jsonResponse(AUTHENTICATED),
+      'GET /v1/me': () => jsonResponse(ME),
+      'POST /v1/auth/switch-organization': () => problemResponse('not-found', 404),
+    });
+    function Switcher() {
+      const auth = useAuth();
+      return (
+        <>
+          <p data-testid="org">{auth.me?.activeOrganization?.organizationName ?? '-'}</p>
+          <button
+            type="button"
+            onClick={() => void auth.switchOrganization('x').catch(() => undefined)}
+          >
+            switch
+          </button>
+        </>
+      );
+    }
+    const { queryClient } = renderWithProviders(<Switcher />, api);
+    await waitFor(() => expect(screen.getByTestId('org')).toHaveTextContent('Analytical Engines'));
+    queryClient.setQueryData(['members'], [{ displayName: 'Still relevant' }]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'switch' }));
+    await waitFor(() =>
+      expect(calls.some((c) => c.url === '/v1/auth/switch-organization')).toBe(true),
+    );
+    // Let the rejection be handled before looking at what survived.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.getByTestId('org')).toHaveTextContent('Analytical Engines');
+    expect(queryClient.getQueryData(['members'])).toBeDefined();
+  });
+
   it('stays signed in when sign-out could not reach the server', async () => {
     const { api } = routedApi({
       'POST /v1/auth/refresh': () => jsonResponse(AUTHENTICATED),
